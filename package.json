@@ -42,7 +42,7 @@
     "clsx": "^2.1.1",
     "fast-average-color": "^9.6.0",
     "fractional-indexing": "^4.0.0",
-    "hono": "^4.13.18",
+    "hono": "^4.13.26",
     "motion": "^14.12.0",
     "radix-ui": "^1.8.1",
     "react": "19.3.1",
