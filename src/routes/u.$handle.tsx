@@ -38,7 +38,8 @@ function SharedLibraryPage() {
     queryFn: () => api.shared(handle),
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
   })
-  const year = new Date().getFullYear()
+  // The year the server counted, which near New Year is not always the visitor's.
+  const year = shared.data?.stats.year ?? new Date().getFullYear()
   const openEntry = shared.data?.entries.find((entry) => entry.id === openId) ?? null
   const isOwner = me?.handle === handle
   const first = shared.data?.profile.name.split(' ')[0] ?? ''
