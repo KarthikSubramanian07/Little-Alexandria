@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { app } from './app'
 import type { Env } from './env'
 import { testDatabase } from './test/d1'
@@ -298,6 +298,9 @@ describe('sharing', () => {
   })
 
   it('shares shelves without notes once the reader opts in', async () => {
+    // A shared page counts the current year, and `add` shelves books in 2026.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-13T12:00:00Z') })
+    onTestFinished(() => void vi.useRealTimers())
     const call = await signedIn()
     const { entry } = await (await add(call, 'OL893414W', 'read')).json()
     await call(`/api/library/${entry.id}`, {
