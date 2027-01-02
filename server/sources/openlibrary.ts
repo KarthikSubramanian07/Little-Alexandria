@@ -6,7 +6,7 @@ import { SourceError, type BookMetadata, type BookSourceClient } from './types'
 
 const BASE = 'https://openlibrary.org'
 const FIELDS =
-  'key,title,subtitle,author_name,first_publish_year,cover_i,number_of_pages_median,subject,isbn,edition_count,editions,editions.cover_i,editions.language'
+  'key,title,subtitle,author_name,first_publish_year,cover_i,number_of_pages_median,subject,isbn,edition_count,editions,editions.title,editions.cover_i,editions.language'
 // Open Library asks clients to identify themselves; this raises the rate limit.
 const HEADERS = { 'User-Agent': 'LittleAlexandria/1.0 (+https://little-alexandria.pages.dev)' }
 
@@ -22,7 +22,7 @@ export interface SearchDoc {
   isbn?: string[]
   edition_count?: number
   /** With lang=en, the edition that best matches the query, English first. */
-  editions?: { docs?: { cover_i?: number; language?: string[] }[] }
+  editions?: { docs?: { title?: string; cover_i?: number; language?: string[] }[] }
 }
 
 /** The English edition's cover when there is one; the work's chosen cover otherwise. */
@@ -67,10 +67,12 @@ export function toSearchResult(doc: SearchDoc): SearchResult {
 /** Everything the search index knows, without the extra trip for a description. */
 function metadataFromDoc(doc: SearchDoc): BookMetadata {
   const cover = coverIdFor(doc)
+  const edition = doc.editions?.docs?.[0]
   return {
     source: 'openlibrary',
     sourceId: workId(doc.key),
     title: doc.title,
+    englishTitle: edition?.language?.includes('eng') ? edition.title : null,
     subtitle: doc.subtitle ?? null,
     authors: doc.author_name?.slice(0, 5) ?? [],
     publishedYear: doc.first_publish_year ?? null,

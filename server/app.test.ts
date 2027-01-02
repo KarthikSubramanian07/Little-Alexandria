@@ -415,6 +415,28 @@ describe('import', () => {
     expect((await (await call('/api/stats?year=2026')).json()).booksRead).toBe(0)
   })
 
+  /** Import against a stand-in for Open Library that answers as `respond` says. */
+  const withOpenLibrary = (respond: (url: string) => Response) => {
+    env.BOOK_SOURCE = undefined
+    vi.stubGlobal('fetch', async (url: string) => respond(url))
+    onTestFinished(() => void vi.unstubAllGlobals())
+  }
+
+  it('never stores a reader’s own title in the shared catalogue', async () => {
+    withOpenLibrary(() =>
+      Response.json({
+        docs: [{ key: '/works/OL893415W', title: 'Dune', author_name: ['Frank Herbert'] }],
+      }),
+    )
+    const call = await signedIn()
+    const [outcome] = await send(call, [
+      row('BUY PILLS at evil example', { isbn: '9780441172719' }),
+    ])
+    expect(outcome.entry.book.title).toBe('Dune')
+    const { results } = await database.db.prepare('SELECT title FROM books').all()
+    expect(results).toEqual([{ title: 'Dune' }])
+  })
+
   it('caps batch size', async () => {
     const call = await signedIn()
     const rows = Array.from({ length: 7 }, (_, i) => row(`Book ${i}`))

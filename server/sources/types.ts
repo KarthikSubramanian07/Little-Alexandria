@@ -5,6 +5,8 @@ export interface BookMetadata {
   source: BookSource
   sourceId: string
   title: string
+  /** The English edition's title, when the source knows one. */
+  englishTitle?: string | null
   subtitle: string | null
   authors: string[]
   publishedYear: number | null

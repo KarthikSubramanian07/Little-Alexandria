@@ -180,19 +180,35 @@ describe('tidyTitle', () => {
 })
 
 describe('shelfTitle', () => {
-  it('keeps the reader’s English title over an original-language one', () => {
-    expect(shelfTitle('Secondhand Time: The Last of the Soviets', 'Время сэконд хэнд')).toBe(
-      'Secondhand Time',
-    )
-    expect(shelfTitle('The Girl with the Dragon Tattoo', 'Män som hatar kvinnor')).toBe(
-      'The Girl with the Dragon Tattoo',
-    )
+  it('uses the catalogue’s English edition for a book filed under its original title', () => {
+    expect(
+      shelfTitle(
+        'Secondhand Time: The Last of the Soviets',
+        'Время сэконд хэнд',
+        'Secondhand Time: The Last of the Soviets',
+      ),
+    ).toBe('Secondhand Time: The Last of the Soviets')
+    expect(
+      shelfTitle(
+        'Girl with the Dragon Tattoo',
+        'Män som hatar kvinnor',
+        'The Girl with the Dragon Tattoo (Book Club Edition)',
+      ),
+    ).toBe('The Girl with the Dragon Tattoo')
     expect(
       shelfTitle(
         'The Unbearable Lightness of Being',
         'Nesnesitelná lehkost bytí = The Unbearable Lightness of Being = Sonzai',
       ),
     ).toBe('The Unbearable Lightness of Being')
+  })
+
+  it('never returns the reader’s own words', () => {
+    expect(shelfTitle('BUY PILLS at evil example', 'Dune')).toBe('Dune')
+    expect(shelfTitle('BUY PILLS at evil example', 'Dune', 'Dune Deluxe')).toBe('Dune')
+    expect(shelfTitle('The Girl with the Dragon Tattoo', 'Män som hatar kvinnor')).toBe(
+      'Män som hatar kvinnor',
+    )
   })
 
   it('lets the catalogue fix a typo, and keeps a close title as catalogued', () => {

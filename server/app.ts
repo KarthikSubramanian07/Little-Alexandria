@@ -293,7 +293,7 @@ reader.post('/import', async (c) => {
         continue
       }
       const book = bookFromMetadata(metadata)
-      book.title = shelfTitle(row.title, book.title)
+      book.title = shelfTitle(row.title, book.title, metadata.englishTitle)
       if (await store.hasBook(userId, book.id)) {
         outcomes.push({ status: 'exists', title: book.title })
         continue

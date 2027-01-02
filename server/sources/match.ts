@@ -200,13 +200,18 @@ export function tidyTitle(title: string): string {
 }
 
 /**
- * The title to shelve a book under, given what the reader called it and what
- * the catalogue calls it. A catalogue that files a translated book under its
- * original title ("Время сэконд хэнд") would mean nothing on an English shelf,
- * so the reader's English title wins there. Otherwise the catalogue wins,
- * because it fixes the reader's typos ("Demon Copperfield").
+ * The title to shelve a book under, given what the reader called it, what the
+ * catalogue calls it, and the title of the catalogue's English edition. A work
+ * filed under its original title ("Время сэконд хэнд") would mean nothing on an
+ * English shelf, so there the English edition's title wins if it is nearer to
+ * what the reader typed. Every reader of the book sees the result, so it is
+ * always the catalogue's wording and never the reader's.
  */
-export function shelfTitle(readerTitle: string, catalogueTitle: string): string {
+export function shelfTitle(
+  readerTitle: string,
+  catalogueTitle: string,
+  englishTitle?: string | null,
+): string {
   const wanted = readerTitle.split(':')[0]!.trim() || readerTitle
   // "Nesnesitelná lehkost bytí = The Unbearable Lightness of Being": keep the part the reader meant.
   const parts = tidyTitle(catalogueTitle).split(/\s+=\s+/)
@@ -217,5 +222,9 @@ export function shelfTitle(readerTitle: string, catalogueTitle: string): string 
   // plain Latin text: that's the original of a translation, not a typo.
   const foreign =
     !ENGLISH.test(best) && titleSimilarity(wanted, best) < 0.34 && /^[\x20-\x7E’‘–—]+$/.test(wanted)
-  return foreign ? wanted : best
+  return foreign &&
+    englishTitle &&
+    titleSimilarity(wanted, englishTitle) > titleSimilarity(wanted, best)
+    ? tidyTitle(englishTitle)
+    : best
 }
