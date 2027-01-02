@@ -117,7 +117,7 @@ Open <http://localhost:5173> and step in as a guest. Google sign-in needs `GOOGL
 
 ## Deploying
 
-Pushes to `main` deploy automatically (`.github/workflows/deploy.yml`): migrations are applied to D1, then the build goes to Cloudflare Pages at `little-alexandria.pages.dev`. The workflow needs two repository secrets, `CLOUDFLARE_API_TOKEN` (Pages and D1 edit) and `CLOUDFLARE_ACCOUNT_ID`. Runtime secrets live on the Pages project:
+Pushes to `main` deploy automatically (`.github/workflows/deploy.yml`) once the checks and end-to-end tests pass: migrations are applied to D1, then the build goes to Cloudflare Pages at `little-alexandria.pages.dev`. The workflow needs two repository secrets, `CLOUDFLARE_API_TOKEN` (Pages and D1 edit) and `CLOUDFLARE_ACCOUNT_ID`. Runtime secrets live on the Pages project:
 
 ```bash
 wrangler pages secret put GOOGLE_CLIENT_ID --project-name little-alexandria

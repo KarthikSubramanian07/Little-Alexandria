@@ -1,13 +1,14 @@
 name: CI
 
+# Pushes to main are checked by deploy.yml, which calls this workflow first.
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push replaces a pull request's run, but never cancels one a deploy waits on.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
