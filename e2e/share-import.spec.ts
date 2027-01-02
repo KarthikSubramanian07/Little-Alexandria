@@ -101,6 +101,15 @@ test('a reader can download their library and close their account', async ({ pag
 
   await page.getByRole('button', { name: /signed in as/i }).click()
   await page.getByRole('menuitem', { name: /delete my account/i }).click()
+
+  // A failure says so and leaves the library alone.
+  await page.route('**/api/me', (route) =>
+    route.fulfill({ status: 500, json: { error: 'Something went wrong on our side' } }),
+  )
+  await page.getByRole('button', { name: 'Delete everything' }).click()
+  await expect(page.getByRole('alert')).toContainText('Something went wrong on our side')
+  await page.unroute('**/api/me')
+
   await page.getByRole('button', { name: 'Delete everything' }).click()
   await expect(page).toHaveURL(/\/$/)
   expect(

@@ -298,8 +298,15 @@ function DeleteAccount({
   onDeleted: () => void
 }) {
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   return (
-    <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
+    <AlertDialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        setError(null)
+        onOpenChange(next)
+      }}
+    >
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-40 bg-[rgb(var(--shadow-rgb)/0.4)] backdrop-blur-[3px]" />
         <AlertDialog.Content className="fixed inset-x-3 top-[18dvh] z-50 mx-auto max-w-md rounded-2xl border border-line bg-card p-6 shadow-[0_40px_80px_-30px_rgb(var(--shadow-rgb)/0.6)] data-[state=open]:animate-[dialog-in_260ms_var(--ease-out-soft)]">
@@ -314,6 +321,11 @@ function DeleteAccount({
             </a>
             .
           </AlertDialog.Description>
+          {error && (
+            <p role="alert" className="mt-4 text-sm text-rose">
+              That didn’t work. {error}
+            </p>
+          )}
           <div className="mt-6 flex justify-end gap-2">
             <AlertDialog.Cancel className="rounded-full px-4 py-2 text-sm font-medium hover:bg-paper-deep">
               Keep my library
@@ -323,10 +335,13 @@ function DeleteAccount({
               disabled={busy}
               onClick={async () => {
                 setBusy(true)
+                setError(null)
                 try {
                   await api.deleteAccount()
                   onOpenChange(false)
                   onDeleted()
+                } catch (reason) {
+                  setError(reason instanceof Error ? reason.message : 'Something went wrong')
                 } finally {
                   setBusy(false)
                 }
