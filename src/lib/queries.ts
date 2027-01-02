@@ -105,6 +105,19 @@ export function useUpdateEntry() {
 }
 
 /**
+ * What changes when a book moves. Its dates only do when it changes shelf: a
+ * book finished "sometime in 2023" must not become one finished on 31 December
+ * because it was dragged along its own shelf.
+ */
+export const movePatch = (
+  entry: LibraryEntry,
+  shelf: Shelf,
+  position: string,
+  today: string,
+): EntryPatch =>
+  shelf === entry.shelf ? { position } : { ...datesForShelf(entry, shelf, today), shelf, position }
+
+/**
  * Move a book to another shelf and/or spot, stamping its dates. Without a
  * position it goes to the front of the shelf, exactly as the server would.
  */
@@ -115,11 +128,12 @@ export function useMoveEntry() {
     if (shelf === entry.shelf && !position) return
     const entries = client.getQueryData<LibraryResponse>(libraryQuery.queryKey)?.entries ?? []
     const first = shelfOf(entries, shelf).find((other) => other.id !== entry.id)
-    const patch: EntryPatch = {
-      ...datesForShelf(entry, shelf, localToday()),
+    const patch = movePatch(
+      entry,
       shelf,
-      position: position ?? frontOf(first?.position ?? null),
-    }
+      position ?? frontOf(first?.position ?? null),
+      localToday(),
+    )
     update.mutate({ id: entry.id, patch })
   }
 }
