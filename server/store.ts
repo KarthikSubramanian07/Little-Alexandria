@@ -94,6 +94,10 @@ const toUser = (row: UserRow): User => ({
 const isConstraint = (error: unknown, kind: 'UNIQUE' | 'CHECK') =>
   error instanceof Error && error.message.includes(`${kind} constraint failed`)
 
+/** Two books landing on one spot of a shelf, as opposed to one book shelved twice. */
+const isSpotTaken = (error: unknown) =>
+  isConstraint(error, 'UNIQUE') && (error as Error).message.includes('user_books.position')
+
 /** Addresses that would collide with the app's own pages. */
 export const RESERVED_HANDLES = new Set([
   'api',
@@ -327,9 +331,8 @@ export function createStore(db: D1Database) {
       const genres =
         book.genres.length === 0 && details.genreHint ? [details.genreHint] : book.genres
       const id = crypto.randomUUID()
-      const position = frontOf(await firstPosition(userId, shelf))
-      try {
-        await db.batch([
+      const insert = (position: string) =>
+        db.batch([
           db
             .prepare(
               `INSERT INTO books (id, source, source_id, title, subtitle, authors, published_year,
@@ -373,11 +376,21 @@ export function createStore(db: D1Database) {
               now,
             ),
         ])
-      } catch (error) {
-        if (isConstraint(error, 'UNIQUE')) throw new LibraryError('Already on your shelves', 409)
-        throw error
+      // Another book can take the spot between reading the shelf and writing to
+      // it: an import adds two batches at once. Look again and take the next one.
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await insert(frontOf(await firstPosition(userId, shelf)))
+          return getEntry(userId, id)
+        } catch (error) {
+          if (isSpotTaken(error)) {
+            if (attempt < 9) continue
+          } else if (isConstraint(error, 'UNIQUE')) {
+            throw new LibraryError('Already on your shelves', 409)
+          }
+          throw error
+        }
       }
-      return getEntry(userId, id)
     },
 
     async hasBook(userId: string, bookId: string) {

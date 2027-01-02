@@ -388,6 +388,26 @@ describe('import', () => {
     })
   })
 
+  const send = async (call: ReturnType<typeof reader>, rows: unknown[]) =>
+    (
+      await (
+        await call('/api/import', {
+          method: 'POST',
+          body: JSON.stringify({ today: '2026-11-13', rows }),
+        })
+      ).json()
+    ).outcomes
+
+  it('shelves every book when batches arrive at the same moment', async () => {
+    const call = await signedIn()
+    const titles = ['Dune', 'Piranesi', 'Circe', 'The Hobbit', 'A Wizard of Earthsea']
+    const batches = await Promise.all(titles.map((title) => send(call, [row(title)])))
+    expect(batches.flat().map((outcome: { status: string }) => outcome.status)).toEqual(
+      titles.map(() => 'added'),
+    )
+    expect((await (await call('/api/library')).json()).entries).toHaveLength(titles.length)
+  })
+
   it('caps batch size', async () => {
     const call = await signedIn()
     const rows = Array.from({ length: 7 }, (_, i) => row(`Book ${i}`))
