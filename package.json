@@ -32,7 +32,7 @@
     "@dnd-kit/dom": "0.5.4",
     "@dnd-kit/react": "^0.5.4",
     "@fontsource-variable/fraunces": "^5.3.2",
-    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource-variable/hanken-grotesk": "^6.0.2",
     "@fontsource/gaegu": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@oslojs/crypto": "^1.0.1",
