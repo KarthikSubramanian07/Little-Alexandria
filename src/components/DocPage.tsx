@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useEffect, type ReactNode } from 'react'
 import { parseInline, type Block, type SiteDoc } from '../../shared/doc'
 import { FOOTER_LINKS, HOME } from '../../shared/site'
-import { ThemeToggle } from './AppShell'
+import { ThemeToggle } from './ThemeToggle'
 import { Wordmark } from './Wordmark'
 
 const ROUTES = new Set(['/', '/about', '/privacy', '/contact', '/docs'])
