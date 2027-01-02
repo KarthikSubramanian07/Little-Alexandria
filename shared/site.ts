@@ -302,6 +302,7 @@ export const DOCS_DOC: SiteDoc = {
         '`GET /api/auth/me`: the signed-in reader, or `null`.',
         '`GET /api/search?q={query}`: search the catalogue.',
         '`GET /api/library`: every book on your shelves, and your goals.',
+        '`GET /api/library/{id}`: one of those books.',
         '`POST /api/library`: shelve a book from a search result.',
         '`PATCH /api/library/{id}`: move a book, rate it, date it, or write notes.',
         '`DELETE /api/library/{id}`: take a book off your shelves.',

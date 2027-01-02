@@ -82,13 +82,20 @@ export const api = {
 
   search: (query: string, signal?: AbortSignal) =>
     request<{ results: SearchResult[] }>(`/search?q=${encodeURIComponent(query)}`, { signal }),
-  library: () => request<LibraryResponse>('/library'),
-  add: (input: { source: SearchResult['source']; sourceId: string; shelf: Shelf; today: string }) =>
-    request<{ entry: LibraryEntry }>('/library', json('POST', input)),
+  /** Without descriptions, which would triple the size of a big library; `entry` has them. */
+  library: () => request<LibraryResponse>('/library?descriptions=false'),
+  entry: (id: string) => request<{ entry: LibraryEntry }>(`/library/${id}`),
+  add: (
+    input: { source: SearchResult['source']; sourceId: string; shelf: Shelf; today: string } & Omit<
+      EntryPatch,
+      'shelf'
+    > & { finishedApprox?: boolean },
+  ) => request<{ entry: LibraryEntry }>('/library', json('POST', input)),
   update: (id: string, patch: EntryPatch) =>
     request<{ entry: LibraryEntry }>(`/library/${id}`, json('PATCH', patch)),
   remove: (id: string) => request<void>(`/library/${id}`, json('DELETE')),
-  spine: (id: string, color: string) => request<void>(`/library/${id}/spine`, json('PUT', { color })),
+  spine: (id: string, color: string) =>
+    request<void>(`/library/${id}/spine`, json('PUT', { color })),
   setGoal: (year: number, target: number) =>
     request<{ year: number; target: number }>(`/goals/${year}`, json('PUT', { target })),
   stats: (year: number) => request<ReadingStats>(`/stats?year=${year}`),

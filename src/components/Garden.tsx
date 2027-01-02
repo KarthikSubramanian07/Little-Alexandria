@@ -12,7 +12,13 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 const wholeNumber = (n: number) => Math.round(n).toLocaleString()
 
-function AnimatedNumber({ value, format = wholeNumber }: { value: number; format?: (n: number) => string }) {
+function AnimatedNumber({
+  value,
+  format = wholeNumber,
+}: {
+  value: number
+  format?: (n: number) => string
+}) {
   const reduce = useReducedMotion()
   const ref = useRef<HTMLSpanElement>(null)
   const last = useRef(0)
@@ -37,7 +43,8 @@ function AnimatedNumber({ value, format = wholeNumber }: { value: number; format
 }
 
 /** Flower height follows page count on a gentle log scale: tomes stand tall. */
-const stemFor = (pages: number | null) => Math.round(54 + Math.min(1, Math.log10(Math.max(pages ?? 250, 60)) / 3.1) * 70)
+const stemFor = (pages: number | null) =>
+  Math.round(54 + Math.min(1, Math.log10(Math.max(pages ?? 250, 60)) / 3.1) * 70)
 
 export function GardenBed({ entries, year }: { entries: LibraryEntry[]; year: number }) {
   const [focused, setFocused] = useState<string | null>(null)
@@ -68,7 +75,10 @@ export function GardenBed({ entries, year }: { entries: LibraryEntry[]; year: nu
           'one flower for every book you finished'
         )}
       </figcaption>
-      <ul className="relative flex min-h-[230px] flex-wrap items-end justify-center gap-x-1 gap-y-0" aria-label={`Books finished in ${year}`}>
+      <ul
+        className="relative flex min-h-[230px] flex-wrap items-end justify-center gap-x-1 gap-y-0"
+        aria-label={`Books finished in ${year}`}
+      >
         {sorted.map((entry, i) => (
           <li key={entry.id} className="-mx-1 w-14 sm:w-[4.5rem]">
             <button
@@ -93,9 +103,26 @@ export function GardenBed({ entries, year }: { entries: LibraryEntry[]; year: nu
       </ul>
       <GrassTufts />
       {/* The ground line, drawn by hand. */}
-      <svg viewBox="0 0 600 24" preserveAspectRatio="none" className="-mx-8 block h-6 w-[calc(100%+4rem)]" aria-hidden>
-        <path d="M0 10 C 80 4, 160 14, 250 8 S 420 4, 600 10 L 600 24 L 0 24 Z" fill={CRAYON.soil} opacity={0.85} filter="url(#la-crayon)" />
-        <path d="M0 10 C 80 4, 160 14, 250 8 S 420 4, 600 10" fill="none" stroke={CRAYON.ink} strokeWidth="1.6" strokeOpacity="0.5" filter="url(#la-wobble)" />
+      <svg
+        viewBox="0 0 600 24"
+        preserveAspectRatio="none"
+        className="-mx-8 block h-6 w-[calc(100%+4rem)]"
+        aria-hidden
+      >
+        <path
+          d="M0 10 C 80 4, 160 14, 250 8 S 420 4, 600 10 L 600 24 L 0 24 Z"
+          fill={CRAYON.soil}
+          opacity={0.85}
+          filter="url(#la-crayon)"
+        />
+        <path
+          d="M0 10 C 80 4, 160 14, 250 8 S 420 4, 600 10"
+          fill="none"
+          stroke={CRAYON.ink}
+          strokeWidth="1.6"
+          strokeOpacity="0.5"
+          filter="url(#la-wobble)"
+        />
       </svg>
     </figure>
   )
@@ -125,12 +152,16 @@ export function GoalPanel({ stats }: { stats: ReadingStats }) {
             <p className="font-display text-4xl leading-none font-semibold text-[#3a2a20]">
               <AnimatedNumber value={stats.booksRead} />
             </p>
-            <p className="mt-1 font-hand text-base text-[#5b4a3c]">{stats.goal ? `of ${stats.goal}` : 'books'}</p>
+            <p className="mt-1 font-hand text-base text-[#5b4a3c]">
+              {stats.goal ? `of ${stats.goal}` : 'books'}
+            </p>
           </div>
         </div>
       </div>
       <div className="text-center sm:text-left">
-        <h2 className="font-display text-2xl font-medium tracking-tight">{stats.year} reading goal</h2>
+        <h2 className="font-display text-2xl font-medium tracking-tight">
+          {stats.year} reading goal
+        </h2>
         {editing ? (
           <form
             className="mt-3 flex items-center justify-center gap-2 sm:justify-start"
@@ -139,7 +170,9 @@ export function GoalPanel({ stats }: { stats: ReadingStats }) {
               save()
             }}
           >
-            <label className="sr-only" htmlFor="goal-input">Books to read in {stats.year}</label>
+            <label className="sr-only" htmlFor="goal-input">
+              Books to read in {stats.year}
+            </label>
             <input
               id="goal-input"
               type="number"
@@ -151,10 +184,17 @@ export function GoalPanel({ stats }: { stats: ReadingStats }) {
               className="w-24 rounded-xl border border-line-control bg-paper px-3 py-2 font-mono text-lg focus:border-moss"
             />
             <span className="font-hand text-lg text-ink-soft">books</span>
-            <button type="submit" className="rounded-full bg-moss px-4 py-2 text-sm font-medium text-on-moss active:scale-95">
+            <button
+              type="submit"
+              className="rounded-full bg-moss px-4 py-2 text-sm font-medium text-on-moss active:scale-95"
+            >
               Save
             </button>
-            <button type="button" onClick={() => setEditing(false)} className="px-2 text-sm text-ink-faint hover:text-ink">
+            <button
+              type="button"
+              onClick={() => setEditing(false)}
+              className="px-2 text-sm text-ink-faint hover:text-ink"
+            >
               Cancel
             </button>
           </form>
@@ -189,9 +229,25 @@ const oneDecimal = (n: number) => (n === 0 ? '·' : n.toFixed(1))
 export function StatTiles({ stats }: { stats: ReadingStats }) {
   const tiles = [
     { label: 'Books finished', value: stats.booksRead, note: `in ${stats.year}` },
-    { label: 'Pages turned', value: stats.pagesRead, note: stats.pagesRead > 0 ? `about ${Math.round(stats.pagesRead / 300)} doorstops` : 'the first is the hardest' },
-    { label: 'Average rating', value: stats.averageRating ?? 0, note: stats.averageRating ? 'out of five' : 'rate a book to see it', decimals: true },
-    { label: 'On the nightstand', value: stats.currentlyReading, note: stats.currentlyReading === 1 ? 'book in progress' : 'books in progress' },
+    {
+      label: 'Pages turned',
+      value: stats.pagesRead,
+      note:
+        stats.pagesRead > 0
+          ? `about ${Math.round(stats.pagesRead / 300)} doorstops`
+          : 'the first is the hardest',
+    },
+    {
+      label: 'Average rating',
+      value: stats.averageRating ?? 0,
+      note: stats.averageRating ? 'out of five' : 'rate a book to see it',
+      decimals: true,
+    },
+    {
+      label: 'On the nightstand',
+      value: stats.currentlyReading,
+      note: stats.currentlyReading === 1 ? 'book in progress' : 'books in progress',
+    },
   ]
   return (
     <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -221,22 +277,41 @@ export function MonthStrip({ stats }: { stats: ReadingStats }) {
   return (
     <div className="rounded-[1.75rem] border border-line bg-card p-6">
       <h3 className="font-display text-xl font-medium">Month by month</h3>
-      <ol className="mt-5 grid grid-cols-12 items-end gap-1.5 sm:gap-3" aria-label="Books finished each month">
+      <ol
+        className="mt-5 grid grid-cols-12 items-end gap-1.5 sm:gap-3"
+        aria-label="Books finished each month"
+      >
         {stats.byMonth.map((count, month) => (
-          <li key={month} className="flex flex-col items-center gap-2" aria-label={`${MONTHS[month]}: ${count} ${count === 1 ? 'book' : 'books'}`}>
+          <li
+            key={month}
+            className="flex flex-col items-center gap-2"
+            aria-label={`${MONTHS[month]}: ${count} ${count === 1 ? 'book' : 'books'}`}
+          >
             <div className="flex h-28 w-full items-end justify-center">
               <motion.div
                 className={clsx('w-2 rounded-full sm:w-2.5', count ? 'bg-moss' : 'bg-line')}
                 initial={{ height: 4 }}
                 animate={{ height: count ? `${Math.max(12, (count / max) * 100)}%` : 4 }}
-                transition={{ type: 'spring', stiffness: 120, damping: 16, delay: 0.2 + month * 0.04 }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 120,
+                  damping: 16,
+                  delay: 0.2 + month * 0.04,
+                }}
               />
             </div>
-            <span className={clsx('h-3.5 font-mono text-[11px] leading-3.5 uppercase', month === thisMonth ? 'text-ink' : 'text-ink-faint')}>
+            <span
+              className={clsx(
+                'h-3.5 font-mono text-[11px] leading-3.5 uppercase',
+                month === thisMonth ? 'text-ink' : 'text-ink-faint',
+              )}
+            >
               {MONTHS[month]!.slice(0, 1)}
               <span className="hidden sm:inline">{MONTHS[month]!.slice(1)}</span>
             </span>
-            <span className="h-3.5 font-mono text-[11px] leading-3.5 text-ink-soft tabular-nums">{count || ''}</span>
+            <span className="h-3.5 font-mono text-[11px] leading-3.5 text-ink-soft tabular-nums">
+              {count || ''}
+            </span>
           </li>
         ))}
       </ol>
@@ -251,7 +326,9 @@ export function GenreVines({ stats }: { stats: ReadingStats }) {
       <h3 className="font-display text-xl font-medium">Favourite genres</h3>
       <p className="font-hand text-base text-ink-faint">books you loved count twice</p>
       {stats.topGenres.length === 0 ? (
-        <p className="mt-6 font-hand text-lg text-ink-soft">Read a few books and your tastes will start to show.</p>
+        <p className="mt-6 font-hand text-lg text-ink-soft">
+          Read a few books and your tastes will start to show.
+        </p>
       ) : (
         <ol className="mt-4 space-y-3">
           {stats.topGenres.map((genre, i) => (
@@ -263,10 +340,23 @@ export function GenreVines({ stats }: { stats: ReadingStats }) {
               <div className="mt-1 h-2 overflow-hidden rounded-full bg-paper-deep">
                 <motion.div
                   className="h-full rounded-full"
-                  style={{ background: [CRAYON.moss, CRAYON.rose, CRAYON.marigold, CRAYON.sky, CRAYON.lilac][i % 5] }}
+                  style={{
+                    background: [
+                      CRAYON.moss,
+                      CRAYON.rose,
+                      CRAYON.marigold,
+                      CRAYON.sky,
+                      CRAYON.lilac,
+                    ][i % 5],
+                  }}
                   initial={{ width: 0 }}
                   animate={{ width: `${(genre.count / max) * 100}%` }}
-                  transition={{ type: 'spring', stiffness: 90, damping: 18, delay: 0.25 + i * 0.08 }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 90,
+                    damping: 18,
+                    delay: 0.25 + i * 0.08,
+                  }}
                 />
               </div>
             </li>
@@ -283,7 +373,12 @@ function GrassTufts() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-5 h-6">
       {spots.map((left, i) => (
-        <svg key={left} viewBox="0 0 24 16" className="absolute bottom-0 w-6" style={{ left: `${left}%`, transform: `scaleX(${i % 2 ? -1 : 1})` }}>
+        <svg
+          key={left}
+          viewBox="0 0 24 16"
+          className="absolute bottom-0 w-6"
+          style={{ left: `${left}%`, transform: `scaleX(${i % 2 ? -1 : 1})` }}
+        >
           <path
             d="M3 16 C 4 10, 3 6, 1 2 M9 16 C 9 9, 11 6, 13 1 M15 16 C 15 11, 18 8, 22 6"
             fill="none"

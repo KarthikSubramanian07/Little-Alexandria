@@ -5,6 +5,8 @@ export interface BookMetadata {
   source: BookSource
   sourceId: string
   title: string
+  /** The English edition's title, when the source knows one. */
+  englishTitle?: string | null
   subtitle: string | null
   authors: string[]
   publishedYear: number | null
@@ -26,5 +28,10 @@ export class SourceError extends Error {
     readonly status: number,
   ) {
     super(message)
+  }
+
+  /** Busy or broken for now, as opposed to refusing this particular request. */
+  get isTemporary() {
+    return this.status === 429 || this.status >= 500
   }
 }

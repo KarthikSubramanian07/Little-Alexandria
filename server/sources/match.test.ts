@@ -17,12 +17,22 @@ describe('normalizeTitle', () => {
     expect(normalizeTitle('Salem’s Lot')).toBe('salems lot')
     expect(normalizeTitle('Les Misérables')).toBe('les miserables')
   })
+  it('keeps the letters and vowel signs of every script', () => {
+    expect(normalizeTitle('Преступление и наказание: роман')).toBe('преступление и наказание')
+    expect(normalizeTitle('人間失格')).toBe('人間失格')
+    expect(normalizeTitle('ガラスの城')).toBe('ガラスの城')
+    expect(normalizeTitle('गोदान')).toBe('गोदान')
+  })
 })
 
 describe('titleSimilarity', () => {
   it('scores near-identical titles high and unrelated ones low', () => {
     expect(titleSimilarity('Nineteen Eighty-Four', 'Nineteen eighty-four')).toBe(1)
     expect(titleSimilarity('The Martian', 'Martian Chronicles')).toBeLessThan(0.7)
+  })
+  it('works in any script', () => {
+    expect(titleSimilarity('Идиот', 'идиот')).toBe(1)
+    expect(titleSimilarity('Идиот', 'Бесы')).toBe(0)
   })
 })
 
@@ -40,6 +50,12 @@ describe('authorMatches', () => {
     expect(authorMatches('Friedrich Engels & Karl Marx', ['Karl Marx'])).toBe(true)
     expect(authorMatches('Paulo Coelho', ['Paulo Coelho (Author)'])).toBe(true)
     expect(authorMatches('Ann Lee', ['Ann Lea'])).toBe(false)
+  })
+  it('compares surnames in any script', () => {
+    expect(authorMatches('Лев Толстой', ['Л. Н. Толстой'])).toBe(true)
+    expect(authorMatches('Лев Толстой', ['Иван Бунин'])).toBe(false)
+    // One letter apart is two people when the whole name is three syllables.
+    expect(authorMatches('김영하', ['김영한'])).toBe(false)
   })
 })
 
@@ -106,6 +122,13 @@ describe('exactPopular', () => {
   })
 })
 
+describe('exactPopular in other scripts', () => {
+  it('does not take one non-Latin title for another', () => {
+    const other = { title: 'Бесы', authors: ['Someone'], editionCount: 90 }
+    expect(exactPopular('Идиот', [other])).toBeNull()
+  })
+})
+
 describe('translatedOriginal', () => {
   // Trimmed from Open Library's answers to "The Girl with the Dragon Tattoo Stieg Larsson"
   // and "Secondhand Time Svetlana Alexievich".
@@ -157,19 +180,35 @@ describe('tidyTitle', () => {
 })
 
 describe('shelfTitle', () => {
-  it('keeps the reader’s English title over an original-language one', () => {
-    expect(shelfTitle('Secondhand Time: The Last of the Soviets', 'Время сэконд хэнд')).toBe(
-      'Secondhand Time',
-    )
-    expect(shelfTitle('The Girl with the Dragon Tattoo', 'Män som hatar kvinnor')).toBe(
-      'The Girl with the Dragon Tattoo',
-    )
+  it('uses the catalogue’s English edition for a book filed under its original title', () => {
+    expect(
+      shelfTitle(
+        'Secondhand Time: The Last of the Soviets',
+        'Время сэконд хэнд',
+        'Secondhand Time: The Last of the Soviets',
+      ),
+    ).toBe('Secondhand Time: The Last of the Soviets')
+    expect(
+      shelfTitle(
+        'Girl with the Dragon Tattoo',
+        'Män som hatar kvinnor',
+        'The Girl with the Dragon Tattoo (Book Club Edition)',
+      ),
+    ).toBe('The Girl with the Dragon Tattoo')
     expect(
       shelfTitle(
         'The Unbearable Lightness of Being',
         'Nesnesitelná lehkost bytí = The Unbearable Lightness of Being = Sonzai',
       ),
     ).toBe('The Unbearable Lightness of Being')
+  })
+
+  it('never returns the reader’s own words', () => {
+    expect(shelfTitle('BUY PILLS at evil example', 'Dune')).toBe('Dune')
+    expect(shelfTitle('BUY PILLS at evil example', 'Dune', 'Dune Deluxe')).toBe('Dune')
+    expect(shelfTitle('The Girl with the Dragon Tattoo', 'Män som hatar kvinnor')).toBe(
+      'Män som hatar kvinnor',
+    )
   })
 
   it('lets the catalogue fix a typo, and keeps a close title as catalogued', () => {

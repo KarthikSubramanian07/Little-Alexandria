@@ -128,7 +128,14 @@ describe('real responses match the documented schemas', () => {
     )
     const id = added.entry.id as string
     await conforms('PATCH', `/api/library/${id}`, '/api/library/{id}', { rating: 5 })
-    await conforms('GET', '/api/library', '/api/library')
+    const library = await conforms('GET', '/api/library', '/api/library')
+    const slim = await conforms('GET', '/api/library?descriptions=false', '/api/library')
+    const one = await conforms('GET', `/api/library/${id}`, '/api/library/{id}')
+    await conforms('GET', '/api/library/nope', '/api/library/{id}', undefined, 404)
+    // Leaving descriptions out is something a client asks for; nothing else changes.
+    expect(one.entry.book.description).toBeTruthy()
+    expect(library.entries).toEqual([one.entry])
+    expect(slim.entries).toEqual([{ ...one.entry, book: { ...one.entry.book, description: null } }])
     await conforms('GET', `/api/library/${id}/related`, '/api/library/{id}/related')
     const bookId = encodeURIComponent(added.entry.book.id as string)
     const about = await conforms('GET', `/api/books/${bookId}/about`, '/api/books/{id}/about')

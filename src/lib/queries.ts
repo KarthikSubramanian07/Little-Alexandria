@@ -66,12 +66,11 @@ function useOptimistic() {
   }
 }
 
-export function useAddBook() {
+function useShelve<Input>(shelve: (input: Input) => Promise<{ entry: LibraryEntry }>) {
   const { client, settle } = useOptimistic()
   return useMutation({
     scope: LIBRARY_SCOPE,
-    mutationFn: ({ result, shelf }: { result: SearchResult; shelf: Shelf }) =>
-      api.add({ source: result.source, sourceId: result.sourceId, shelf, today: localToday() }),
+    mutationFn: shelve,
     onSuccess: ({ entry }) => {
       setEntries(client, (entries) => [...entries.filter((e) => e.id !== entry.id), entry])
       settle()
@@ -79,6 +78,28 @@ export function useAddBook() {
     onError: (error) => toast.error(error.message),
   })
 }
+
+export const useAddBook = () =>
+  useShelve(({ result, shelf }: { result: SearchResult; shelf: Shelf }) =>
+    api.add({ source: result.source, sourceId: result.sourceId, shelf, today: localToday() }),
+  )
+
+/** Put a book back exactly as it was before it left the shelves. */
+const useRestoreEntry = () =>
+  useShelve(({ book, ...entry }: LibraryEntry) =>
+    api.add({
+      source: book.source,
+      sourceId: book.sourceId,
+      shelf: entry.shelf,
+      today: localToday(),
+      position: entry.position,
+      rating: entry.rating,
+      notes: entry.notes,
+      startedAt: entry.startedAt,
+      finishedAt: entry.finishedAt,
+      finishedApprox: entry.finishedApprox,
+    }),
+  )
 
 export function useUpdateEntry() {
   const { client, snapshot, restore, settle } = useOptimistic()
@@ -105,6 +126,19 @@ export function useUpdateEntry() {
 }
 
 /**
+ * What changes when a book moves. Its dates only do when it changes shelf: a
+ * book finished "sometime in 2023" must not become one finished on 31 December
+ * because it was dragged along its own shelf.
+ */
+export const movePatch = (
+  entry: LibraryEntry,
+  shelf: Shelf,
+  position: string,
+  today: string,
+): EntryPatch =>
+  shelf === entry.shelf ? { position } : { ...datesForShelf(entry, shelf, today), shelf, position }
+
+/**
  * Move a book to another shelf and/or spot, stamping its dates. Without a
  * position it goes to the front of the shelf, exactly as the server would.
  */
@@ -115,18 +149,19 @@ export function useMoveEntry() {
     if (shelf === entry.shelf && !position) return
     const entries = client.getQueryData<LibraryResponse>(libraryQuery.queryKey)?.entries ?? []
     const first = shelfOf(entries, shelf).find((other) => other.id !== entry.id)
-    const patch: EntryPatch = {
-      ...datesForShelf(entry, shelf, localToday()),
+    const patch = movePatch(
+      entry,
       shelf,
-      position: position ?? frontOf(first?.position ?? null),
-    }
+      position ?? frontOf(first?.position ?? null),
+      localToday(),
+    )
     update.mutate({ id: entry.id, patch })
   }
 }
 
 export function useRemoveEntry() {
   const { client, snapshot, restore, settle } = useOptimistic()
-  const add = useAddBook()
+  const putBack = useRestoreEntry()
   return useMutation({
     scope: LIBRARY_SCOPE,
     mutationFn: (entry: LibraryEntry) => api.remove(entry.id),
@@ -139,25 +174,12 @@ export function useRemoveEntry() {
       restore(context?.previous)
       toast.error(error.message)
     },
-    onSuccess: (_data, entry) => {
+    onSuccess: (_data, entry, context) => {
       settle()
+      // The cached copy has the notes typed just before the button was pressed.
+      const latest = context.previous?.entries.find((e) => e.id === entry.id) ?? entry
       toast.message(`“${entry.book.title}” left the shelves`, {
-        action: {
-          label: 'Undo',
-          onClick: () =>
-            add.mutate({
-              result: {
-                source: entry.book.source,
-                sourceId: entry.book.sourceId,
-                title: entry.book.title,
-                authors: entry.book.authors,
-                publishedYear: entry.book.publishedYear,
-                pageCount: entry.book.pageCount,
-                thumbnailUrl: entry.book.coverUrl,
-              },
-              shelf: entry.shelf,
-            }),
-        },
+        action: { label: 'Undo', onClick: () => putBack.mutate(latest) },
       })
     },
   })

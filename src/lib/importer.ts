@@ -7,7 +7,7 @@ import { useSyncExternalStore } from 'react'
 import { IMPORT_BATCH_SIZE } from '../../shared/schemas'
 import { localToday } from '../../shared/shelf-rules'
 import type { ImportRow } from '../../shared/types'
-import { api, type LibraryResponse } from './api'
+import { ApiError, api, type LibraryResponse } from './api'
 
 interface ImportState {
   status: 'idle' | 'running' | 'paused' | 'done' | 'error'
@@ -19,8 +19,20 @@ interface ImportState {
   error: string | null
 }
 
-const IDLE: ImportState = { status: 'idle', total: 0, added: 0, existing: 0, unmatched: [], latest: null, error: null }
+const IDLE: ImportState = {
+  status: 'idle',
+  total: 0,
+  added: 0,
+  existing: 0,
+  unmatched: [],
+  latest: null,
+  error: null,
+}
 const CONCURRENCY = 2
+/** How often a row may find the catalogue busy before it counts as not found. */
+const ROW_TRIES = 4
+/** How many rounds in a row may achieve nothing before the import stops to be resumed by hand. */
+const MAX_STALLS = 4
 const storageKey = (userId: string) => `la-import:${userId}`
 
 let state: ImportState = IDLE
@@ -47,10 +59,24 @@ function persist() {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function run(client: QueryClient, id: number) {
+  const tries = new Map<ImportRow, number>()
   const worker = async () => {
-    let backoff = 0
+    let stalls = 0
+    // After a batch is refused, its rows go one at a time to find the bad one.
+    let singles = 0
+    /** Wait, longer each time; false once it has been for nothing too often. */
+    const backOff = async (message: string) => {
+      if (++stalls >= MAX_STALLS) {
+        set({ status: 'error', error: message })
+        return false
+      }
+      await sleep(2_000 * 2 ** stalls)
+      return true
+    }
     while (id === runId && state.status === 'running' && queue.length > 0) {
-      const batch = queue.splice(0, IMPORT_BATCH_SIZE)
+      const batch = queue.splice(0, singles > 0 ? 1 : IMPORT_BATCH_SIZE)
+      if (singles > 0) singles--
+      let waited = true
       try {
         const { outcomes } = await api.importBatch(batch, localToday())
         if (id !== runId) return
@@ -62,12 +88,26 @@ async function run(client: QueryClient, id: number) {
           if (outcome.status === 'added') {
             added++
             client.setQueryData<LibraryResponse>(['library'], (data) =>
-              data ? { ...data, entries: [...data.entries, outcome.entry] } : data,
+              data
+                ? {
+                    ...data,
+                    // A refetch while the batch was on its way may have brought the book already.
+                    entries: [
+                      ...data.entries.filter((entry) => entry.id !== outcome.entry.id),
+                      outcome.entry,
+                    ],
+                  }
+                : data,
             )
           } else if (outcome.status === 'exists') existing++
-          else if (outcome.status === 'unmatched') unmatched.push({ title: outcome.title, author: outcome.author })
+          else if (outcome.status === 'unmatched')
+            unmatched.push({ title: outcome.title, author: outcome.author })
           else retry.push(batch[i]!)
         }
+        // Only the first of these was looked up; the rest were handed back untried.
+        const busy = retry.shift()
+        const tried = busy ? (tries.get(busy) ?? 0) + 1 : 0
+        if (busy && tried >= ROW_TRIES) unmatched.push({ title: busy.title, author: busy.author })
         const lastAdded = outcomes.findLast((outcome) => outcome.status === 'added')
         set({
           added: state.added + added,
@@ -75,22 +115,33 @@ async function run(client: QueryClient, id: number) {
           unmatched: [...state.unmatched, ...unmatched],
           latest: lastAdded?.title ?? state.latest,
         })
-        if (retry.length > 0) {
-          // The catalogue asked us to slow down. Put the rows back and wait.
-          queue.unshift(...retry)
-          backoff = Math.min(30_000, (backoff || 2_000) * 2)
-          await sleep(backoff)
-        } else backoff = 0
-      } catch (error) {
-        queue.unshift(...batch)
-        backoff = Math.min(30_000, (backoff || 2_000) * 2)
-        if (backoff >= 30_000) {
-          set({ status: 'error', error: error instanceof Error ? error.message : 'The import stalled' })
-          return
+        if (added + existing + unmatched.length > 0) stalls = 0
+        queue.unshift(...retry)
+        if (busy) {
+          // The catalogue asked us to slow down. That row goes last, in case it is the trouble.
+          if (tried < ROW_TRIES) {
+            tries.set(busy, tried)
+            queue.push(busy)
+          }
+          waited = await backOff('The book catalogue isn’t answering. Your place is saved.')
         }
-        await sleep(backoff)
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 400) {
+          // Sending a refused row again won't help, and it mustn't hold up its neighbours.
+          if (batch.length > 1) {
+            queue.unshift(...batch)
+            singles = batch.length
+          } else {
+            const { title, author } = batch[0]!
+            set({ unmatched: [...state.unmatched, { title, author }] })
+          }
+        } else {
+          queue.unshift(...batch)
+          waited = await backOff(error instanceof Error ? error.message : 'The import stalled')
+        }
       }
       persist()
+      if (!waited) return
     }
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, worker))
@@ -151,13 +202,15 @@ export const importer = {
   },
 }
 
+export const importState = () => state
+
 export function useImportState() {
   return useSyncExternalStore(
     (listener) => {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
-    () => state,
+    importState,
     () => IDLE,
   )
 }

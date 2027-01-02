@@ -17,7 +17,10 @@ export const CRAYON = {
 
 /** A tiny seeded random generator, so every drawing is unique but never changes. */
 export function seeded(seed: string | number) {
-  let state = typeof seed === 'number' ? seed : [...seed].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
+  let state =
+    typeof seed === 'number'
+      ? seed
+      : [...seed].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
   return () => {
     state = (state * 1664525 + 1013904223) >>> 0
     return state / 4294967296

@@ -1,19 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'motion/react'
-import { z } from 'zod'
 import type { LibraryEntry, SearchResult } from '../../shared/types'
 import { Fireflies } from '../components/art/scenes'
-import { ThemeToggle } from '../components/AppShell'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { BookDetail } from '../components/BookDetail'
 import { Bookcase, BookcaseSkeleton } from '../components/Bookcase'
 import { GardenBed } from '../components/Garden'
 import { Wordmark } from '../components/Wordmark'
 import { api, ApiError } from '../lib/api'
 import { meQuery, useAddBook, useLibrary, useMe } from '../lib/queries'
+import { textParam } from '../lib/search'
 
 export const Route = createFileRoute('/u/$handle')({
-  validateSearch: z.object({ book: z.string().optional() }),
+  validateSearch: (search): { book?: string } => ({ book: textParam(search.book) }),
   loader: ({ context }) => void context.queryClient.prefetchQuery(meQuery),
   component: SharedLibraryPage,
 })
@@ -52,7 +52,10 @@ function SharedLibraryPage() {
           <p className="mt-3 font-hand text-xl text-ink-soft">
             Either nobody lives at /u/{handle}, or its reader keeps their shelves to themselves.
           </p>
-          <Link to="/" className="mt-8 inline-block rounded-full bg-moss px-5 py-2.5 font-medium text-on-moss">
+          <Link
+            to="/"
+            className="mt-8 inline-block rounded-full bg-moss px-5 py-2.5 font-medium text-on-moss"
+          >
             Start your own library
           </Link>
         </div>
@@ -68,7 +71,12 @@ function SharedLibraryPage() {
             <div className="flex items-center gap-4">
               <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border border-line-strong bg-moss-soft font-display text-2xl text-moss">
                 {shared.data.profile.avatarUrl ? (
-                  <img src={shared.data.profile.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+                  <img
+                    src={shared.data.profile.avatarUrl}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
                   first.slice(0, 1)
                 )}
@@ -81,8 +89,9 @@ function SharedLibraryPage() {
               </div>
             </div>
             <p className="font-hand text-xl text-ink-soft">
-              {shared.data.entries.length.toLocaleString()} {shared.data.entries.length === 1 ? 'book' : 'books'} ·{' '}
-              {shared.data.stats.booksRead} finished in {year}
+              {shared.data.entries.length.toLocaleString()}{' '}
+              {shared.data.entries.length === 1 ? 'book' : 'books'} · {shared.data.stats.booksRead}{' '}
+              finished in {year}
             </p>
           </header>
 
@@ -104,15 +113,26 @@ function SharedLibraryPage() {
           />
 
           <section className="mt-16">
-            <h2 className="mb-4 font-display text-2xl font-medium">{first}’s reading garden, {year}</h2>
-            <GardenBed entries={shared.data.entries.filter((entry) => entry.shelf === 'read' && entry.finishedAt?.startsWith(String(year)))} year={year} />
+            <h2 className="mb-4 font-display text-2xl font-medium">
+              {first}’s reading garden, {year}
+            </h2>
+            <GardenBed
+              entries={shared.data.entries.filter(
+                (entry) => entry.shelf === 'read' && entry.finishedAt?.startsWith(String(year)),
+              )}
+              year={year}
+            />
           </section>
 
           {!me && (
             <section className="relative mt-16 overflow-hidden rounded-[1.75rem] border border-line bg-card px-6 py-14 text-center">
               <Fireflies count={8} />
-              <h2 className="font-display text-3xl font-medium text-balance">Every great reader deserves a great library.</h2>
-              <p className="mt-2 font-hand text-xl text-ink-soft">Yours is one click away. Free, private until you share it.</p>
+              <h2 className="font-display text-3xl font-medium text-balance">
+                Every great reader deserves a great library.
+              </h2>
+              <p className="mt-2 font-hand text-xl text-ink-soft">
+                Yours is one click away. Free, private until you share it.
+              </p>
               <div className="mt-6 flex justify-center">
                 <SignInButton next={`/u/${handle}`} />
               </div>
@@ -133,7 +153,14 @@ function SharedLibraryPage() {
             onClose={() => void navigate({ search: {}, resetScroll: false })}
             visitor={{
               ownerName: shared.data.profile.name,
-              action: me ? <ShelveForMe entry={openEntry} /> : <SignInButton next={`/u/${handle}?book=${openEntry.id}`} label="Start your library with this book" />,
+              action: me ? (
+                <ShelveForMe entry={openEntry} />
+              ) : (
+                <SignInButton
+                  next={`/u/${handle}?book=${openEntry.id}`}
+                  label="Start your library with this book"
+                />
+              ),
             }}
           />
         )}
@@ -172,7 +199,15 @@ function Invitation({ name }: { name: string }) {
   )
 }
 
-function SignInButton({ next, label = 'Start your own library', compact }: { next: string; label?: string; compact?: boolean }) {
+function SignInButton({
+  next,
+  label = 'Start your own library',
+  compact,
+}: {
+  next: string
+  label?: string
+  compact?: boolean
+}) {
   return (
     <a
       href={`/api/auth/google?next=${encodeURIComponent(next)}`}
@@ -193,7 +228,11 @@ function ShelveForMe({ entry }: { entry: LibraryEntry }) {
   const owned = data?.entries.find((mine) => mine.book.id === entry.book.id)
   if (owned) {
     return (
-      <Link to="/library/$entryId" params={{ entryId: owned.id }} className="inline-flex rounded-full bg-moss-soft px-4 py-2 text-sm font-medium text-moss">
+      <Link
+        to="/library/$entryId"
+        params={{ entryId: owned.id }}
+        className="inline-flex rounded-full bg-moss-soft px-4 py-2 text-sm font-medium text-moss"
+      >
         ✓ Already on your shelves
       </Link>
     )

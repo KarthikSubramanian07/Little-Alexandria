@@ -30,8 +30,18 @@ export function PotWithSprout() {
           transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
         >
           <path d="M60 53 C 59 42, 61 34, 60 24" {...line} stroke={CRAYON.moss} strokeWidth={3} />
-          <path d="M60 36 q -14 -10 -20 -2 q 8 8 20 2" {...line} fill={CRAYON.leaf} strokeWidth={1.6} />
-          <path d="M60 28 q 13 -12 20 -4 q -8 9 -20 4" {...line} fill={CRAYON.leaf} strokeWidth={1.6} />
+          <path
+            d="M60 36 q -14 -10 -20 -2 q 8 8 20 2"
+            {...line}
+            fill={CRAYON.leaf}
+            strokeWidth={1.6}
+          />
+          <path
+            d="M60 28 q 13 -12 20 -4 q -8 9 -20 4"
+            {...line}
+            fill={CRAYON.leaf}
+            strokeWidth={1.6}
+          />
         </motion.g>
         <circle cx="50" cy="80" r="1.6" fill={CRAYON.ink} />
         <circle cx="70" cy="80" r="1.6" fill={CRAYON.ink} />
@@ -76,10 +86,22 @@ export function SeedBed() {
   return (
     <svg viewBox="0 0 150 110" className="h-full w-full" aria-hidden>
       <g filter="url(#la-wobble)">
-        <path d="M10 92 C 40 80, 110 80, 140 92 L 140 104 L 10 104 Z" fill={CRAYON.soil} filter="url(#la-crayon)" />
+        <path
+          d="M10 92 C 40 80, 110 80, 140 92 L 140 104 L 10 104 Z"
+          fill={CRAYON.soil}
+          filter="url(#la-crayon)"
+        />
         <path d="M10 92 C 40 80, 110 80, 140 92" {...line} />
         <g transform="rotate(-8 76 50)">
-          <rect x="56" y="22" width="40" height="54" rx="3" fill={CRAYON.butter} filter="url(#la-crayon)" />
+          <rect
+            x="56"
+            y="22"
+            width="40"
+            height="54"
+            rx="3"
+            fill={CRAYON.butter}
+            filter="url(#la-crayon)"
+          />
           <rect x="56" y="22" width="40" height="54" rx="3" {...line} />
           <path d="M56 32 L96 32" {...line} strokeWidth={1.4} />
           <circle cx="76" cy="54" r="9" fill={CRAYON.rose} />
@@ -154,7 +176,10 @@ export function Fireflies({ count = 14 }: { count?: number }) {
   const reduce = useReducedMotion()
   if (reduce) return null
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 hidden overflow-hidden dark:block">
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-0 hidden overflow-hidden dark:block"
+    >
       {Array.from({ length: count }, (_, i) => {
         const left = (i * 37) % 100
         const top = 15 + ((i * 53) % 70)
@@ -162,9 +187,18 @@ export function Fireflies({ count = 14 }: { count?: number }) {
           <motion.span
             key={i}
             className="absolute size-1.5 rounded-full bg-[#ffe9a8]"
-            style={{ left: `${left}%`, top: `${top}%`, boxShadow: '0 0 12px 4px rgb(255 220 130 / 0.45)' }}
+            style={{
+              left: `${left}%`,
+              top: `${top}%`,
+              boxShadow: '0 0 12px 4px rgb(255 220 130 / 0.45)',
+            }}
             animate={{ x: [0, 18, -10, 0], y: [0, -14, 8, 0], opacity: [0, 1, 0.4, 0] }}
-            transition={{ duration: 6 + (i % 5), repeat: Infinity, delay: i * 0.7, ease: 'easeInOut' }}
+            transition={{
+              duration: 6 + (i % 5),
+              repeat: Infinity,
+              delay: i * 0.7,
+              ease: 'easeInOut',
+            }}
           />
         )
       })}
@@ -196,17 +230,32 @@ export function OvergrownBookcase() {
   ]
   const vine = 'M40 214 C 22 180, 48 160, 30 128 S 40 70, 58 52 S 110 30, 140 40 S 186 66, 182 104'
   return (
-    <svg viewBox="0 0 220 240" className="h-full w-full" role="img" aria-labelledby="hero-art-title">
+    <svg
+      viewBox="0 0 220 240"
+      className="h-full w-full"
+      role="img"
+      aria-labelledby="hero-art-title"
+    >
       <title id="hero-art-title">A small bookcase overgrown with flowers and vines</title>
       <g filter="url(#la-wobble)">
         {/* The case */}
         <path d="M38 60 L182 60 L182 222 L38 222 Z" fill="#a36f45" filter="url(#la-crayon)" />
         <path d="M38 60 L182 60 L182 222 L38 222 Z" {...line} />
-        <path d="M44 66 L176 66 L176 136 L44 136 Z M44 144 L176 144 L176 214 L44 214 Z" fill="#f3e3c4" />
+        <path
+          d="M44 66 L176 66 L176 136 L44 136 Z M44 144 L176 144 L176 214 L44 214 Z"
+          fill="#f3e3c4"
+        />
         <path d="M44 136 L176 136 L176 144 L44 144 Z" fill="#7d5130" />
         {spines.map((s) => (
           <g key={`u${s.x}`}>
-            <rect x={s.x} y={136 - s.h} width={s.w} height={s.h} fill={s.c} filter="url(#la-crayon)" />
+            <rect
+              x={s.x}
+              y={136 - s.h}
+              width={s.w}
+              height={s.h}
+              fill={s.c}
+              filter="url(#la-crayon)"
+            />
             <rect x={s.x} y={136 - s.h} width={s.w} height={s.h} {...line} strokeWidth={1.6} />
           </g>
         ))}
@@ -217,11 +266,22 @@ export function OvergrownBookcase() {
         </g>
         {lower.map((s) => (
           <g key={`l${s.x}`}>
-            <rect x={s.x} y={214 - s.h} width={s.w} height={s.h} fill={s.c} filter="url(#la-crayon)" />
+            <rect
+              x={s.x}
+              y={214 - s.h}
+              width={s.w}
+              height={s.h}
+              fill={s.c}
+              filter="url(#la-crayon)"
+            />
             <rect x={s.x} y={214 - s.h} width={s.w} height={s.h} {...line} strokeWidth={1.6} />
           </g>
         ))}
-        <path d="M44 66 L176 66 L176 136 L44 136 Z M44 144 L176 144 L176 214 L44 214 Z" {...line} strokeWidth={1.6} />
+        <path
+          d="M44 66 L176 66 L176 136 L44 136 Z M44 144 L176 144 L176 214 L44 214 Z"
+          {...line}
+          strokeWidth={1.6}
+        />
         {/* A watering can someone left on the bottom shelf */}
         <path d="M88 214 L88 196 L100 196 L100 214" fill={CRAYON.sky} />
         <path d="M88 214 L88 196 L100 196 L100 214 M100 202 L106 194" {...line} strokeWidth={1.4} />
@@ -248,7 +308,8 @@ export function OvergrownBookcase() {
           <motion.path
             key={i}
             d={`M${x} ${y} q 10 -9 18 -1 q -8 9 -18 1 z`}
-            {...line} fill={CRAYON.leaf}
+            {...line}
+            fill={CRAYON.leaf}
             strokeWidth={1.4}
             style={{ transformOrigin: `${x}px ${y}px` }}
             transform={`rotate(${angle} ${x} ${y})`}
@@ -267,7 +328,14 @@ export function OvergrownBookcase() {
         { x: 158, h: 30, c: CRAYON.rose, k: 'poppy' as const },
       ].map((f, i) => (
         <foreignObject key={f.x} x={f.x - 15} y={60 - 80} width="30" height="80">
-          <Flower color={f.c} height={f.h} seed={`hero-${i}`} kind={f.k} delay={1 + i * 0.18} className="h-full w-full" />
+          <Flower
+            color={f.c}
+            height={f.h}
+            seed={`hero-${i}`}
+            kind={f.k}
+            delay={1 + i * 0.18}
+            className="h-full w-full"
+          />
         </foreignObject>
       ))}
     </svg>

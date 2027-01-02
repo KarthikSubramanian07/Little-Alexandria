@@ -3,14 +3,23 @@
 // and "Demon Copperfield, Barbara Kingsolver" should still find Demon Copperhead.
 
 const fold = (text: string) =>
-  text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’']/g, '')
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    // Put back what isn't an accent: Korean syllables, Japanese voiced kana.
+    .normalize('NFC')
+
+/** Anything but letters (in any script, with their vowel signs) and digits. */
+const PUNCTUATION = /[^\p{L}\p{M}\p{N}]+/gu
 
 /** Lowercase, unaccented, no subtitle, no punctuation, no leading article. */
 export function normalizeTitle(title: string): string {
   return fold(title)
     .split(/[:([]| - /)[0]!
     .replace(/&/g, ' and ')
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(PUNCTUATION, ' ')
     .replace(/^(the|a|an) /, '')
     .trim()
 }
@@ -18,7 +27,7 @@ export function normalizeTitle(title: string): string {
 /** The whole title, subtitle and all, for spotting exact matches. */
 const fullTitle = (title: string) =>
   fold(title)
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(PUNCTUATION, ' ')
     .replace(/^(the|a|an) /, '')
     .trim()
 
@@ -52,7 +61,7 @@ export function splitAuthors(value: string | null): string[] {
 const surname = (name: string) =>
   fold(name)
     .replace(/\(.*?\)/g, ' ')
-    .replace(/[^a-z\s-]/g, ' ')
+    .replace(/[^\p{L}\p{M}\s-]/gu, ' ')
     .trim()
     .split(/\s+/)
     .filter((part) => !['jr', 'sr', 'ii', 'iii', 'phd', 'md'].includes(part))
@@ -191,13 +200,18 @@ export function tidyTitle(title: string): string {
 }
 
 /**
- * The title to shelve a book under, given what the reader called it and what
- * the catalogue calls it. A catalogue that files a translated book under its
- * original title ("Время сэконд хэнд") would mean nothing on an English shelf,
- * so the reader's English title wins there. Otherwise the catalogue wins,
- * because it fixes the reader's typos ("Demon Copperfield").
+ * The title to shelve a book under, given what the reader called it, what the
+ * catalogue calls it, and the title of the catalogue's English edition. A work
+ * filed under its original title ("Время сэконд хэнд") would mean nothing on an
+ * English shelf, so there the English edition's title wins if it is nearer to
+ * what the reader typed. Every reader of the book sees the result, so it is
+ * always the catalogue's wording and never the reader's.
  */
-export function shelfTitle(readerTitle: string, catalogueTitle: string): string {
+export function shelfTitle(
+  readerTitle: string,
+  catalogueTitle: string,
+  englishTitle?: string | null,
+): string {
   const wanted = readerTitle.split(':')[0]!.trim() || readerTitle
   // "Nesnesitelná lehkost bytí = The Unbearable Lightness of Being": keep the part the reader meant.
   const parts = tidyTitle(catalogueTitle).split(/\s+=\s+/)
@@ -208,5 +222,9 @@ export function shelfTitle(readerTitle: string, catalogueTitle: string): string 
   // plain Latin text: that's the original of a translation, not a typo.
   const foreign =
     !ENGLISH.test(best) && titleSimilarity(wanted, best) < 0.34 && /^[\x20-\x7E’‘–—]+$/.test(wanted)
-  return foreign ? wanted : best
+  return foreign &&
+    englishTitle &&
+    titleSimilarity(wanted, englishTitle) > titleSimilarity(wanted, best)
+    ? tidyTitle(englishTitle)
+    : best
 }

@@ -38,7 +38,9 @@ export function ImportDialog({
   const [dragging, setDragging] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const rows = mergeRows(files.flatMap((file) => file.rows))
-  const counts = Object.fromEntries(SHELVES.map((shelf) => [shelf, rows.filter((row) => row.shelf === shelf).length]))
+  const counts = Object.fromEntries(
+    SHELVES.map((shelf) => [shelf, rows.filter((row) => row.shelf === shelf).length]),
+  )
 
   const load = async (list: FileList | File[]) => {
     const loaded = await Promise.all(
@@ -49,7 +51,10 @@ export function ImportDialog({
           return { name: file.name, format: parsed.format, rows: parsed.rows }
         }),
     )
-    setFiles((current) => [...current.filter((file) => !loaded.some((next) => next.name === file.name)), ...loaded])
+    setFiles((current) => [
+      ...current.filter((file) => !loaded.some((next) => next.name === file.name)),
+      ...loaded,
+    ])
   }
 
   const onDrop = (event: DragEvent) => {
@@ -58,7 +63,8 @@ export function ImportDialog({
     void load(event.dataTransfer.files)
   }
 
-  const busy = progress.status === 'running' || progress.status === 'paused' || progress.status === 'error'
+  const busy =
+    progress.status === 'running' || progress.status === 'paused' || progress.status === 'error'
   const done = progress.status === 'done'
 
   return (
@@ -77,9 +83,17 @@ export function ImportDialog({
                   : 'Drop in a Goodreads or StoryGraph export, or any list of “title, author”.'}
               </Dialog.Description>
             </div>
-            <Dialog.Close aria-label="Close" className="-mt-1 -mr-2 grid size-9 place-items-center rounded-full text-ink-soft hover:bg-paper-deep hover:text-ink">
+            <Dialog.Close
+              aria-label="Close"
+              className="-mt-1 -mr-2 grid size-9 place-items-center rounded-full text-ink-soft hover:bg-paper-deep hover:text-ink"
+            >
               <svg viewBox="0 0 20 20" className="size-4" aria-hidden>
-                <path d="M5 5 L15 15 M15 5 L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                <path
+                  d="M5 5 L15 15 M15 5 L5 15"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
               </svg>
             </Dialog.Close>
           </div>
@@ -105,14 +119,18 @@ export function ImportDialog({
                   onDrop={onDrop}
                   className={clsx(
                     'flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-6 py-8 text-center transition-colors',
-                    dragging ? 'border-moss bg-moss-soft/60' : 'border-line-strong hover:border-moss',
+                    dragging
+                      ? 'border-moss bg-moss-soft/60'
+                      : 'border-line-strong hover:border-moss',
                   )}
                 >
                   <div className="h-20 w-28">
                     <SeedBed />
                   </div>
                   <span className="font-display text-lg">Drop CSV files here</span>
-                  <span className="font-hand text-lg text-ink-faint">or click to choose them, as many as you like</span>
+                  <span className="font-hand text-lg text-ink-faint">
+                    or click to choose them, as many as you like
+                  </span>
                 </button>
                 <input
                   ref={input}
@@ -125,17 +143,32 @@ export function ImportDialog({
 
                 <AnimatePresence initial={false}>
                   {files.length > 0 && (
-                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                    >
                       <ul className="mt-5 divide-y divide-line rounded-xl border border-line">
                         {files.map((file) => (
-                          <li key={file.name} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                          <li
+                            key={file.name}
+                            className="flex items-center gap-3 px-4 py-2.5 text-sm"
+                          >
                             <span className="min-w-0 flex-1 truncate font-medium">{file.name}</span>
-                            <span className="shrink-0 text-ink-faint">{FORMAT_LABEL[file.format]}</span>
-                            <span className="w-16 shrink-0 text-right font-mono text-xs tabular-nums">{file.rows.length}</span>
+                            <span className="shrink-0 text-ink-faint">
+                              {FORMAT_LABEL[file.format]}
+                            </span>
+                            <span className="w-16 shrink-0 text-right font-mono text-xs tabular-nums">
+                              {file.rows.length}
+                            </span>
                             <button
                               type="button"
                               aria-label={`Remove ${file.name}`}
-                              onClick={() => setFiles((current) => current.filter((other) => other.name !== file.name))}
+                              onClick={() =>
+                                setFiles((current) =>
+                                  current.filter((other) => other.name !== file.name),
+                                )
+                              }
                               className="shrink-0 rounded-full px-1.5 text-ink-faint hover:text-rose"
                             >
                               ×
@@ -145,13 +178,17 @@ export function ImportDialog({
                       </ul>
                       <div className="mt-5 rounded-xl bg-paper-deep/60 p-4">
                         <p className="font-display text-lg">
-                          {rows.length.toLocaleString()} {rows.length === 1 ? 'book' : 'books'}, ready to shelve
+                          {rows.length.toLocaleString()} {rows.length === 1 ? 'book' : 'books'},
+                          ready to shelve
                         </p>
                         <p className="mt-1 text-sm text-ink-soft">
-                          {SHELVES.filter((shelf) => counts[shelf]).map((shelf) => `${counts[shelf]} ${SHELF_LABELS[shelf]}`).join(' · ')}
+                          {SHELVES.filter((shelf) => counts[shelf])
+                            .map((shelf) => `${counts[shelf]} ${SHELF_LABELS[shelf]}`)
+                            .join(' · ')}
                         </p>
                         <p className="mt-2 font-hand text-base text-ink-faint">
-                          Duplicates across files are merged; a book you’ve read beats one you want to read.
+                          Duplicates across files are merged; a book you’ve read beats one you want
+                          to read.
                         </p>
                       </div>
                     </motion.div>
@@ -203,8 +240,18 @@ function Progress({ onFind }: { onFind: (query: string) => void }) {
         </p>
         <p className="font-mono text-xs text-ink-faint">{Math.round(fraction * 100)}%</p>
       </div>
-      <div className="relative mt-3 h-2.5 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-valuenow={handled} aria-valuemax={state.total} aria-label="Import progress">
-        <motion.div className="h-full rounded-full bg-moss" animate={{ width: `${fraction * 100}%` }} transition={snappy} />
+      <div
+        className="relative mt-3 h-2.5 overflow-hidden rounded-full bg-paper-deep"
+        role="progressbar"
+        aria-valuenow={handled}
+        aria-valuemax={state.total}
+        aria-label="Import progress"
+      >
+        <motion.div
+          className="h-full rounded-full bg-moss"
+          animate={{ width: `${fraction * 100}%` }}
+          transition={snappy}
+        />
       </div>
       <p className="mt-3 h-6 truncate font-hand text-lg text-ink-soft" aria-live="polite">
         {state.status === 'paused'
@@ -225,7 +272,9 @@ function Progress({ onFind }: { onFind: (query: string) => void }) {
           ['Not found', state.unmatched.length],
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-line px-2 py-3">
-            <dd className="font-display text-2xl tabular-nums">{(value as number).toLocaleString()}</dd>
+            <dd className="font-display text-2xl tabular-nums">
+              {(value as number).toLocaleString()}
+            </dd>
             <dt className="text-xs text-ink-soft">{label}</dt>
           </div>
         ))}
@@ -233,21 +282,37 @@ function Progress({ onFind }: { onFind: (query: string) => void }) {
 
       <div className="mt-5 flex flex-wrap gap-2">
         {state.status === 'running' && (
-          <button type="button" onClick={() => importer.pause()} className="rounded-full border border-line-strong px-4 py-2 text-sm hover:border-moss">
+          <button
+            type="button"
+            onClick={() => importer.pause()}
+            className="rounded-full border border-line-strong px-4 py-2 text-sm hover:border-moss"
+          >
             Pause
           </button>
         )}
         {(state.status === 'paused' || state.status === 'error') && (
-          <button type="button" onClick={() => importer.resume(client)} className="rounded-full bg-moss px-4 py-2 text-sm font-medium text-on-moss">
+          <button
+            type="button"
+            onClick={() => importer.resume(client)}
+            className="rounded-full bg-moss px-4 py-2 text-sm font-medium text-on-moss"
+          >
             Resume
           </button>
         )}
         {state.status !== 'done' ? (
-          <button type="button" onClick={() => importer.cancel()} className="rounded-full px-4 py-2 text-sm text-ink-soft hover:text-rose">
+          <button
+            type="button"
+            onClick={() => importer.cancel()}
+            className="rounded-full px-4 py-2 text-sm text-ink-soft hover:text-rose"
+          >
             Stop importing
           </button>
         ) : (
-          <button type="button" onClick={() => importer.dismiss()} className="rounded-full border border-line-strong px-4 py-2 text-sm hover:border-moss">
+          <button
+            type="button"
+            onClick={() => importer.dismiss()}
+            className="rounded-full border border-line-strong px-4 py-2 text-sm hover:border-moss"
+          >
             Import another list
           </button>
         )}
@@ -258,7 +323,10 @@ function Progress({ onFind }: { onFind: (query: string) => void }) {
           <h3 className="font-hand text-xl text-ink-soft">Help me find these</h3>
           <ul className="mt-2 max-h-64 divide-y divide-line overflow-y-auto rounded-xl border border-line">
             {state.unmatched.map((row) => (
-              <li key={`${row.title}|${row.author}`} className="flex items-center gap-3 px-4 py-2 text-sm">
+              <li
+                key={`${row.title}|${row.author}`}
+                className="flex items-center gap-3 px-4 py-2 text-sm"
+              >
                 <span className="min-w-0 flex-1 truncate">
                   {row.title}
                   {row.author && <span className="text-ink-faint"> · {row.author}</span>}
@@ -311,10 +379,15 @@ export function ImportPill({ onOpen }: { onOpen: () => void }) {
             </svg>
             <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
               <path d="M8 14 V8" stroke="var(--moss)" strokeWidth="1.6" strokeLinecap="round" />
-              <path d="M8 9 q -4 -1 -4 -4 q 4 0 4 4 M8 8 q 3 -0.5 4 -4 q -4 0.5 -4 4" fill="var(--moss)" />
+              <path
+                d="M8 9 q -4 -1 -4 -4 q 4 0 4 4 M8 8 q 3 -0.5 4 -4 q -4 0.5 -4 4"
+                fill="var(--moss)"
+              />
             </svg>
           </span>
-          {state.status === 'paused' ? 'Import paused' : `Shelving ${handled.toLocaleString()} of ${state.total.toLocaleString()}`}
+          {state.status === 'paused'
+            ? 'Import paused'
+            : `Shelving ${handled.toLocaleString()} of ${state.total.toLocaleString()}`}
         </motion.button>
       )}
     </AnimatePresence>

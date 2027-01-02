@@ -15,6 +15,9 @@ const isoDateSchema = z
 /** fractional-indexing keys are base62 strings. */
 const positionSchema = z.string().regex(/^[0-9A-Za-z]{1,64}$/)
 
+const ratingSchema = z.number().int().min(1).max(5).nullable()
+const notesSchema = z.string().max(20000).nullable()
+
 export const addBookSchema = z.object({
   source: z.enum(['openlibrary', 'google', 'fixture']),
   sourceId: z
@@ -25,14 +28,24 @@ export const addBookSchema = z.object({
   shelf: shelfSchema,
   /** The reader's local date, used to stamp started/finished dates. */
   today: isoDateSchema,
+  // Everything below is optional, for putting back a book exactly as it was.
+  /** Used if no other book has taken the spot; otherwise the book goes to the front. */
+  position: positionSchema.optional(),
+  rating: ratingSchema.optional(),
+  notes: notesSchema.optional(),
+  /** A date given here, even null for "unknown", is kept instead of stamping today's. */
+  startedAt: isoDateSchema.nullable().optional(),
+  finishedAt: isoDateSchema.nullable().optional(),
+  /** Only the year of finishedAt is known. */
+  finishedApprox: z.boolean().optional(),
 })
 
 export const updateEntrySchema = z
   .object({
     shelf: shelfSchema,
     position: positionSchema,
-    rating: z.number().int().min(1).max(5).nullable(),
-    notes: z.string().max(20000).nullable(),
+    rating: ratingSchema,
+    notes: notesSchema,
     startedAt: isoDateSchema.nullable(),
     finishedAt: isoDateSchema.nullable(),
   })
@@ -65,10 +78,10 @@ const importRowSchema = z.object({
     .regex(/^(\d{9}[\dX]|\d{13})$/)
     .nullable(),
   shelf: shelfSchema,
-  rating: z.number().int().min(1).max(5).nullable(),
+  rating: ratingSchema,
   finishedAt: isoDateSchema.nullable(),
   finishedYear: z.number().int().min(1900).max(3000).nullable(),
-  notes: z.string().max(20000).nullable(),
+  notes: notesSchema,
   genreHint: z.string().max(40).nullable(),
 })
 

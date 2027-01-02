@@ -1,9 +1,12 @@
 // Turning other people's spreadsheets into shelves. Recognises Goodreads and
 // StoryGraph exports, and plain "title, author[, year read]" lists where a
 // blank author means "same as the row above".
+import { lettersAndDigits, lettersOnly } from './text'
 import { SHELVES, type ImportRow, type Shelf } from './types'
 
-/** A small RFC 4180 parser: quoted fields, doubled quotes, CRLF, stray tabs. */
+const oneLine = (text: string) => text.replace(/\s+/g, ' ')
+
+/** A small RFC 4180 parser: quoted fields, doubled quotes, CRLF. Line breaks inside a field stay. */
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = []
   let row: string[] = []
@@ -38,7 +41,7 @@ export function parseCsv(text: string): string[][] {
     rows.push(row)
   }
   return rows
-    .map((cells) => cells.map((cell) => cell.replace(/\s+/g, ' ').trim()))
+    .map((cells) => cells.map((cell) => cell.replace(/\r\n?/g, '\n').trim()))
     .filter((cells) => cells.some((cell) => cell !== ''))
 }
 
@@ -53,10 +56,25 @@ export function toIsoDate(value: string | undefined): string | null {
   return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== iso ? null : iso
 }
 
+/** When a book was finished: the day, or the year when that is all the list knows. */
+function finishedFrom(value: string | undefined) {
+  const finishedAt = toIsoDate(value)
+  const year = finishedAt ? null : /^(\d{4})([/-]\d{1,2})?$/.exec(value ?? '')?.[1]
+  return { finishedAt, finishedYear: plausibleYear(year) }
+}
+
+/** A year the import accepts; "1813" says when a book came out, not when it was read. */
+const plausibleYear = (value: string | null | undefined) => {
+  const year = Number(value)
+  return year >= 1900 && year <= 3000 ? year : null
+}
+
+const UNKNOWN_FINISH = { finishedAt: null, finishedYear: null }
+
 /** Goodreads wraps ISBNs as ="9780...". Keep digits (and a trailing X). */
 const cleanIsbn = (value: string | undefined) => {
-  const digits = value?.replace(/[^0-9Xx]/g, '') ?? ''
-  return digits.length === 13 || digits.length === 10 ? digits.toUpperCase() : null
+  const digits = value?.replace(/[^0-9Xx]/g, '').toUpperCase() ?? ''
+  return /^(\d{9}[\dX]|\d{13})$/.test(digits) ? digits : null
 }
 
 const ratingFrom = (value: string | undefined) => {
@@ -116,18 +134,19 @@ export interface ParsedList {
 export function parseReadingList(text: string, fileName = ''): ParsedList {
   const table = parseCsv(text)
   if (table.length === 0) return { format: 'simple', rows: [] }
-  const header = table[0]!.map((cell) => cell.toLowerCase())
+  const header = table[0]!.map((cell) => oneLine(cell).toLowerCase())
   const column = (name: string) => header.indexOf(name)
 
   if (column('exclusive shelf') !== -1 && column('title') !== -1) {
-    const at = (cells: string[], name: string) => cells[column(name)]
+    const raw = (cells: string[], name: string) => cells[column(name)]
+    const at = (cells: string[], name: string) => oneLine(raw(cells, name) ?? '')
     return {
       format: 'goodreads',
       rows: table.slice(1).flatMap((cells): ImportRow[] => {
         const title = at(cells, 'title')
         if (!title) return []
         const shelf =
-          GOODREADS_SHELVES[at(cells, 'exclusive shelf')?.toLowerCase() ?? ''] ?? 'want_to_read'
+          GOODREADS_SHELVES[at(cells, 'exclusive shelf').toLowerCase()] ?? 'want_to_read'
         return [
           {
             title,
@@ -135,9 +154,8 @@ export function parseReadingList(text: string, fileName = ''): ParsedList {
             isbn: cleanIsbn(at(cells, 'isbn13')) ?? cleanIsbn(at(cells, 'isbn')),
             shelf,
             rating: ratingFrom(at(cells, 'my rating')),
-            finishedAt: shelf === 'read' ? toIsoDate(at(cells, 'date read')) : null,
-            finishedYear: null,
-            notes: at(cells, 'my review') || at(cells, 'private notes') || null,
+            ...(shelf === 'read' ? finishedFrom(at(cells, 'date read')) : UNKNOWN_FINISH),
+            notes: raw(cells, 'my review') || raw(cells, 'private notes') || null,
             genreHint: null,
           },
         ]
@@ -146,24 +164,24 @@ export function parseReadingList(text: string, fileName = ''): ParsedList {
   }
 
   if (column('read status') !== -1 && column('title') !== -1) {
-    const at = (cells: string[], name: string) => cells[column(name)]
+    const raw = (cells: string[], name: string) => cells[column(name)]
+    const at = (cells: string[], name: string) => oneLine(raw(cells, name) ?? '')
     return {
       format: 'storygraph',
       rows: table.slice(1).flatMap((cells): ImportRow[] => {
         const title = at(cells, 'title')
         if (!title) return []
-        const status = at(cells, 'read status')?.toLowerCase() ?? ''
+        const status = at(cells, 'read status').toLowerCase()
         const shelf = GOODREADS_SHELVES[status] ?? (isShelf(status) ? status : 'want_to_read')
         return [
           {
             title,
-            author: at(cells, 'authors')?.split(',')[0]?.trim() || null,
+            author: at(cells, 'authors').split(',')[0]?.trim() || null,
             isbn: cleanIsbn(at(cells, 'isbn/uid')),
             shelf,
             rating: ratingFrom(at(cells, 'star rating')),
-            finishedAt: shelf === 'read' ? toIsoDate(at(cells, 'last date read')) : null,
-            finishedYear: null,
-            notes: at(cells, 'review') || null,
+            ...(shelf === 'read' ? finishedFrom(at(cells, 'last date read')) : UNKNOWN_FINISH),
+            notes: raw(cells, 'review') || null,
             genreHint: null,
           },
         ]
@@ -176,11 +194,11 @@ export function parseReadingList(text: string, fileName = ''): ParsedList {
   const body = /^(title|book|name)$/i.test(table[0]![0] ?? '') ? table.slice(1) : table
   let lastAuthor: string | null = null
   const rows = body.flatMap((cells): ImportRow[] => {
-    const [title, rawAuthor, third] = cells
+    const [title, rawAuthor, third] = cells.map(oneLine)
     if (!title) return []
     const author = rawAuthor ? rawAuthor : lastAuthor
     if (rawAuthor) lastAuthor = rawAuthor
-    const year = third && /^\d{4}$/.test(third) ? Number(third) : null
+    const year = /^\d{4}$/.test(third ?? '') ? plausibleYear(third) : null
     const shelf = year ? 'read' : hints.shelf
     return [
       {
@@ -204,7 +222,7 @@ export function mergeRows(rows: ImportRow[]): ImportRow[] {
   const rank: Record<Shelf, number> = { read: 3, reading: 2, want_to_read: 1 }
   const byKey = new Map<string, ImportRow>()
   for (const row of rows) {
-    const key = `${row.title.toLowerCase().replace(/[^a-z0-9]/g, '')}|${(row.author ?? '').toLowerCase().replace(/[^a-z]/g, '')}`
+    const key = `${lettersAndDigits(row.title)}|${lettersOnly(row.author ?? '')}`
     const existing = byKey.get(key)
     if (!existing || rank[row.shelf] > rank[existing.shelf]) {
       byKey.set(key, existing ? { ...row, genreHint: row.genreHint ?? existing.genreHint } : row)

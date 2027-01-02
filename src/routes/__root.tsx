@@ -12,8 +12,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 })
 
 /** The lamp: in the night theme, a faint warm pool of light follows the pointer. */
-function useLamp() {
+function useLamp(lit: boolean) {
   useEffect(() => {
+    if (!lit) return
     let frame = 0
     const onMove = (event: PointerEvent) => {
       cancelAnimationFrame(frame)
@@ -23,13 +24,16 @@ function useLamp() {
       })
     }
     window.addEventListener('pointermove', onMove, { passive: true })
-    return () => window.removeEventListener('pointermove', onMove)
-  }, [])
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('pointermove', onMove)
+    }
+  }, [lit])
 }
 
 function Root() {
-  useLamp()
   const { resolved } = useTheme()
+  useLamp(resolved === 'dark')
   return (
     <>
       <InkDefs />
@@ -40,7 +44,8 @@ function Root() {
         mobileOffset={{ bottom: 96 }}
         toastOptions={{
           classNames: {
-            toast: '!rounded-2xl !border !border-line !bg-card !text-ink !font-sans !shadow-[0_18px_40px_-16px_rgb(var(--shadow-rgb)/0.5)]',
+            toast:
+              '!rounded-2xl !border !border-line !bg-card !text-ink !font-sans !shadow-[0_18px_40px_-16px_rgb(var(--shadow-rgb)/0.5)]',
             actionButton: '!rounded-full !bg-moss !text-on-moss !font-medium',
           },
         }}
@@ -56,7 +61,9 @@ function NotFound() {
         <PotWithSprout />
       </div>
       <h1 className="mt-6 font-display text-4xl font-medium">This shelf is empty</h1>
-      <p className="mt-3 font-hand text-xl text-ink-soft">The page you were looking for has been checked out, or never existed.</p>
+      <p className="mt-3 font-hand text-xl text-ink-soft">
+        The page you were looking for has been checked out, or never existed.
+      </p>
       <Link to="/" className="mt-8 rounded-full bg-moss px-5 py-2.5 font-medium text-on-moss">
         Back to the front desk
       </Link>

@@ -192,12 +192,17 @@ reader.get('/search', async (c) => {
 
 reader.get('/library', async (c) => {
   const store = storeOf(c)
+  const descriptions = c.req.query('descriptions') !== 'false'
   const [entries, goals] = await Promise.all([
-    store.listEntries(c.get('userId')),
+    store.listEntries(c.get('userId'), { descriptions }),
     store.getGoals(c.get('userId')),
   ])
   return c.json({ entries, goals })
 })
+
+reader.get('/library/:id', async (c) =>
+  c.json({ entry: await storeOf(c).getEntry(c.get('userId'), c.req.param('id')) }),
+)
 
 reader.post('/library', async (c) => {
   const input = await body(c, addBookSchema)
@@ -205,14 +210,14 @@ reader.post('/library', async (c) => {
   if (await store.hasBook(c.get('userId'), bookId(input.source, input.sourceId))) {
     return c.json({ error: 'Already on your shelves' }, 409)
   }
-  const metadata = await lookupBook(c.env, input.source, input.sourceId)
-  if (!metadata) return c.json({ error: 'We couldn’t find that book' }, 404)
-  const entry = await store.addEntry(
-    c.get('userId'),
-    bookFromMetadata(metadata),
-    input.shelf,
-    input.today,
-  )
+  // A book already in the catalogue needs no trip upstream, so Undo works even when that is down.
+  let book = await store.getBook(bookId(input.source, input.sourceId))
+  if (!book) {
+    const metadata = await lookupBook(c.env, input.source, input.sourceId)
+    if (!metadata) return c.json({ error: 'We couldn’t find that book' }, 404)
+    book = bookFromMetadata(metadata)
+  }
+  const entry = await store.addEntry(c.get('userId'), book, input.shelf, input.today, input)
   return c.json({ entry }, 201)
 })
 
@@ -293,7 +298,7 @@ reader.post('/import', async (c) => {
         continue
       }
       const book = bookFromMetadata(metadata)
-      book.title = shelfTitle(row.title, book.title)
+      book.title = shelfTitle(row.title, book.title, metadata.englishTitle)
       if (await store.hasBook(userId, book.id)) {
         outcomes.push({ status: 'exists', title: book.title })
         continue
@@ -302,7 +307,7 @@ reader.post('/import', async (c) => {
       const entry = await store.addEntry(userId, book, row.shelf, today, {
         rating: row.rating,
         notes: row.notes,
-        finishedAt,
+        finishedAt: row.shelf === 'read' ? finishedAt : undefined,
         finishedApprox: !row.finishedAt && row.finishedYear !== null,
         // Hints land in the shared books table, so only our own genre names get in.
         genreHint: row.genreHint && KNOWN_GENRES.has(row.genreHint) ? row.genreHint : null,
@@ -312,9 +317,14 @@ reader.post('/import', async (c) => {
       if (error instanceof LibraryError && error.status === 409) {
         outcomes.push({ status: 'exists', title: row.title })
       } else if (error instanceof SourceError) {
-        // The catalogue asked us to slow down: hand the rest back for a retry.
-        throttled = true
-        outcomes.push({ status: 'retry', title: row.title })
+        if (error.isTemporary) {
+          // The catalogue asked us to slow down: hand the rest back for a retry.
+          throttled = true
+          outcomes.push({ status: 'retry', title: row.title })
+        } else {
+          // It will refuse this search every time.
+          outcomes.push({ status: 'unmatched', title: row.title, author: row.author })
+        }
       } else throw error
     }
   }

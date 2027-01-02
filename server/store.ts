@@ -44,12 +44,15 @@ interface UserRow {
   is_public: number
 }
 
-const ENTRY_SELECT = `
+const entrySelect = (description = 'b.description') => `
   SELECT ub.id, ub.shelf, ub.position, ub.rating, ub.notes, ub.started_at, ub.finished_at,
          ub.finished_approx, ub.created_at, ub.updated_at,
          b.id AS book_id, b.source, b.source_id, b.title, b.subtitle, b.authors, b.published_year,
-         b.page_count, b.description, b.genres, b.cover_url, b.isbn13, b.spine_color
+         b.page_count, ${description}, b.genres, b.cover_url, b.isbn13, b.spine_color
   FROM user_books ub JOIN books b ON b.id = ub.book_id`
+const ENTRY_SELECT = entrySelect()
+/** Descriptions are most of a library's weight, and only an open book shows one. */
+const ENTRY_SELECT_SLIM = entrySelect('NULL AS description')
 
 const USER_SELECT = 'SELECT id, name, email, avatar_url, handle, is_public FROM users'
 
@@ -94,6 +97,10 @@ const toUser = (row: UserRow): User => ({
 const isConstraint = (error: unknown, kind: 'UNIQUE' | 'CHECK') =>
   error instanceof Error && error.message.includes(`${kind} constraint failed`)
 
+/** Two books landing on one spot of a shelf, as opposed to one book shelved twice. */
+const isSpotTaken = (error: unknown) =>
+  isConstraint(error, 'UNIQUE') && (error as Error).message.includes('user_books.position')
+
 /** Addresses that would collide with the app's own pages. */
 export const RESERVED_HANDLES = new Set([
   'api',
@@ -130,7 +137,11 @@ function slugifyHandle(name: string): string {
   return slug
 }
 
+/** What is already known about a book being shelved. A date of null means "unknown". */
 interface EntryDetails {
+  /** Where it should go if that spot is free; the front of the shelf otherwise. */
+  position?: string
+  startedAt?: string | null
   rating?: number | null
   notes?: string | null
   finishedAt?: string | null
@@ -296,9 +307,10 @@ export function createStore(db: D1Database) {
     },
 
     // ── Library ─────────────────────────────────────────────────────────────
-    async listEntries(userId: string) {
+    async listEntries(userId: string, { descriptions = false } = {}) {
+      const select = descriptions ? ENTRY_SELECT : ENTRY_SELECT_SLIM
       const { results } = await db
-        .prepare(`${ENTRY_SELECT} WHERE ub.user_id = ? ORDER BY ub.shelf, ub.position`)
+        .prepare(`${select} WHERE ub.user_id = ? ORDER BY ub.shelf, ub.position`)
         .bind(userId)
         .all<EntryRow>()
       return results.map(toEntry)
@@ -306,7 +318,7 @@ export function createStore(db: D1Database) {
 
     getEntry,
 
-    /** Catalogue the book if it is new, then put it at the front of the shelf. */
+    /** Catalogue the book if it is new, then put it on the shelf: at the front, unless told where. */
     async addEntry(
       userId: string,
       book: Book,
@@ -320,16 +332,13 @@ export function createStore(db: D1Database) {
         shelf,
         today,
       )
-      // An import that knows when a book was finished doesn't pretend it was today.
-      const known = shelf === 'read' && details.finishedAt
-      const finishedAt = known ? details.finishedAt! : stamped.finishedAt
-      const startedAt = known ? null : stamped.startedAt
+      const startedAt = details.startedAt === undefined ? stamped.startedAt : details.startedAt
+      const finishedAt = details.finishedAt === undefined ? stamped.finishedAt : details.finishedAt
       const genres =
         book.genres.length === 0 && details.genreHint ? [details.genreHint] : book.genres
       const id = crypto.randomUUID()
-      const position = frontOf(await firstPosition(userId, shelf))
-      try {
-        await db.batch([
+      const insert = (position: string) =>
+        db.batch([
           db
             .prepare(
               `INSERT INTO books (id, source, source_id, title, subtitle, authors, published_year,
@@ -368,16 +377,30 @@ export function createStore(db: D1Database) {
               details.notes ?? null,
               startedAt,
               finishedAt,
-              known && details.finishedApprox ? 1 : 0,
+              finishedAt && details.finishedApprox ? 1 : 0,
               now,
               now,
             ),
         ])
-      } catch (error) {
-        if (isConstraint(error, 'UNIQUE')) throw new LibraryError('Already on your shelves', 409)
-        throw error
+      // Another book can take the spot between reading the shelf and writing to
+      // it: an import adds two batches at once. Look again and take the next one.
+      for (let attempt = 0; ; attempt++) {
+        const wanted = attempt === 0 ? details.position : undefined
+        try {
+          await insert(wanted ?? frontOf(await firstPosition(userId, shelf)))
+          return getEntry(userId, id)
+        } catch (error) {
+          if (isSpotTaken(error)) {
+            if (attempt < 9) continue
+          } else if (isConstraint(error, 'UNIQUE')) {
+            throw new LibraryError('Already on your shelves', 409)
+          }
+          if (isConstraint(error, 'CHECK')) {
+            throw new LibraryError('Those details don’t add up', 400)
+          }
+          throw error
+        }
       }
-      return getEntry(userId, id)
     },
 
     async hasBook(userId: string, bookId: string) {

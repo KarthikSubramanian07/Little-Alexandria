@@ -1,18 +1,22 @@
 name: Deploy
 
-# Every push to main goes live at little-alexandria.pages.dev: D1 migrations
-# first, then the Pages build. Skips cleanly (rather than failing) until the
+# Every push to main that passes CI goes live at little-alexandria.pages.dev: D1
+# migrations first, then the Pages build. Skips cleanly (rather than failing) until the
 # CLOUDFLARE_API_TOKEN secret exists.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
+# Covers the checks too, so a slow older commit can't go live after a newer one.
 concurrency:
   group: deploy-production
   cancel-in-progress: false
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
   guard:
     runs-on: ubuntu-latest
     outputs:
@@ -26,8 +30,8 @@ jobs:
           else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "::notice::No CLOUDFLARE_API_TOKEN secret yet; skipping deploy."; fi
 
   deploy:
-    needs: guard
-    if: needs.guard.outputs.ready == 'true'
+    needs: [ci, guard]
+    if: github.ref == 'refs/heads/main' && needs.guard.outputs.ready == 'true'
     runs-on: ubuntu-latest
     environment:
       name: production
