@@ -26,8 +26,12 @@ function apply(choice: ThemeChoice) {
   const root = document.documentElement
   if (choice === 'system') delete root.dataset.theme
   else root.dataset.theme = choice
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]:not([media])')
-  if (meta) meta.content = resolvedTheme() === 'dark' ? '#16110d' : '#f3ecdd'
+  // index.html has one tag for a light device and one for a dark one. A choice
+  // colours both, whatever the device prefers; "system" gives each its own back.
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    const dark = choice === 'system' ? meta.media.includes('dark') : choice === 'dark'
+    meta.content = dark ? '#16110d' : '#f3ecdd'
+  }
 }
 
 function subscribe(notify: () => void) {

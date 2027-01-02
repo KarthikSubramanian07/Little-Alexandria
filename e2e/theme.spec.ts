@@ -25,3 +25,26 @@ test('the lamp follows the pointer after dark, and only then', async ({ page, is
     ),
   ).toBe('70%')
 })
+
+test('the browser’s own bar matches the theme you chose', async ({ page }) => {
+  const [day, night] = ['#f3ecdd', '#16110d']
+  /** The colour the browser uses: the first tag whose media query matches. */
+  const barColor = () =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].find(
+          (meta) => matchMedia(meta.media || 'all').matches,
+        )?.content,
+    )
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Theme: Match my device/ }).click()
+  await page.getByRole('button', { name: /^Theme: Daylight/ }).click()
+  expect(await barColor()).toBe(night)
+  await page.reload()
+  expect(await barColor()).toBe(night)
+  await page.getByRole('button', { name: /^Theme: Library at night/ }).click()
+  expect(await barColor()).toBe(day)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  expect(await barColor()).toBe(night)
+})
