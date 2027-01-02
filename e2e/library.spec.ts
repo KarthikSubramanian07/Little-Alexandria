@@ -59,6 +59,8 @@ test('search, shelve, rate, finish, and remove a book', async ({ page }) => {
   await expect(page.getByRole('dialog').getByPlaceholder(/what stayed with you/i)).toHaveValue(
     'Names have power.',
   )
+  // The shelves load without descriptions; the card fetches its own.
+  await expect(page.getByRole('region', { name: 'About this book' })).toContainText('Ged')
 
   // Take it off the shelves, then undo.
   await page.getByRole('dialog').getByRole('button', { name: 'Take off the shelves' }).click()

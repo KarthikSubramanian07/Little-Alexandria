@@ -68,6 +68,13 @@ export function BookDetail({ entry, onClose, visitor, onSearch }: BookDetailProp
   const reduce = useReducedMotion()
   const card = useRef<HTMLElement>(null)
   const { book } = entry
+  // The shelves come without descriptions. A visitor's copy of the library has them.
+  const full = useQuery({
+    queryKey: ['entry', entry.id],
+    queryFn: () => api.entry(entry.id),
+    enabled: !visitor && !book.description,
+    staleTime: 10 * 60_000,
+  })
   // Books that arrived through an import may not have a description yet; the
   // related call fetches and saves one, so ask for it here too.
   const related = useQuery({
@@ -79,7 +86,11 @@ export function BookDetail({ entry, onClose, visitor, onSearch }: BookDetailProp
   // What the open catalogues know: public, so visitors to a shared shelf see it too.
   const about = useBookAbout(book)
   const description =
-    book.description ?? about.data?.description ?? related.data?.description ?? null
+    book.description ??
+    full.data?.entry.book.description ??
+    about.data?.description ??
+    related.data?.description ??
+    null
 
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
@@ -216,7 +227,7 @@ export function BookDetail({ entry, onClose, visitor, onSearch }: BookDetailProp
                   {about.data?.opening && <OpeningLines text={about.data.opening} />}
                   {description ? (
                     <Description text={description} />
-                  ) : (related.isPending && !visitor) || about.isPending ? (
+                  ) : full.isLoading || (related.isPending && !visitor) || about.isPending ? (
                     <div className="mt-8 h-24 animate-pulse rounded-xl bg-line/40" aria-hidden />
                   ) : null}
                   {about.data && (

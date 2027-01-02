@@ -82,7 +82,9 @@ export const api = {
 
   search: (query: string, signal?: AbortSignal) =>
     request<{ results: SearchResult[] }>(`/search?q=${encodeURIComponent(query)}`, { signal }),
-  library: () => request<LibraryResponse>('/library'),
+  /** Without descriptions, which would triple the size of a big library; `entry` has them. */
+  library: () => request<LibraryResponse>('/library?descriptions=false'),
+  entry: (id: string) => request<{ entry: LibraryEntry }>(`/library/${id}`),
   add: (
     input: { source: SearchResult['source']; sourceId: string; shelf: Shelf; today: string } & Omit<
       EntryPatch,

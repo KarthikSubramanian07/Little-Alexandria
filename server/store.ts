@@ -44,12 +44,15 @@ interface UserRow {
   is_public: number
 }
 
-const ENTRY_SELECT = `
+const entrySelect = (description = 'b.description') => `
   SELECT ub.id, ub.shelf, ub.position, ub.rating, ub.notes, ub.started_at, ub.finished_at,
          ub.finished_approx, ub.created_at, ub.updated_at,
          b.id AS book_id, b.source, b.source_id, b.title, b.subtitle, b.authors, b.published_year,
-         b.page_count, b.description, b.genres, b.cover_url, b.isbn13, b.spine_color
+         b.page_count, ${description}, b.genres, b.cover_url, b.isbn13, b.spine_color
   FROM user_books ub JOIN books b ON b.id = ub.book_id`
+const ENTRY_SELECT = entrySelect()
+/** Descriptions are most of a library's weight, and only an open book shows one. */
+const ENTRY_SELECT_SLIM = entrySelect('NULL AS description')
 
 const USER_SELECT = 'SELECT id, name, email, avatar_url, handle, is_public FROM users'
 
@@ -304,9 +307,10 @@ export function createStore(db: D1Database) {
     },
 
     // ── Library ─────────────────────────────────────────────────────────────
-    async listEntries(userId: string) {
+    async listEntries(userId: string, { descriptions = false } = {}) {
+      const select = descriptions ? ENTRY_SELECT : ENTRY_SELECT_SLIM
       const { results } = await db
-        .prepare(`${ENTRY_SELECT} WHERE ub.user_id = ? ORDER BY ub.shelf, ub.position`)
+        .prepare(`${select} WHERE ub.user_id = ? ORDER BY ub.shelf, ub.position`)
         .bind(userId)
         .all<EntryRow>()
       return results.map(toEntry)

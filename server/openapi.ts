@@ -593,8 +593,18 @@ const paths: Record<string, Record<string, Json>> = {
       operationId: 'listLibrary',
       tags: ['Library'],
       summary: 'List your shelves',
-      description: 'Every book on the reader’s shelves, with their reading goals.',
+      description:
+        'Every book on the reader’s shelves, with their reading goals. Descriptions are most of a large library’s size: leave them out with descriptions=false and fetch a single book when you need its own.',
       security: READER,
+      parameters: [
+        {
+          name: 'descriptions',
+          in: 'query',
+          required: false,
+          description: 'Send false to get null for every book’s description.',
+          schema: { type: 'boolean', default: true },
+        },
+      ],
       responses: {
         200: json(
           {
@@ -633,6 +643,21 @@ const paths: Record<string, Record<string, Json>> = {
     },
   },
   '/api/library/{id}': {
+    get: {
+      operationId: 'getEntry',
+      tags: ['Library'],
+      summary: 'Get one book on your shelves',
+      description: 'The book with its description, and the reader’s rating, dates, and notes.',
+      security: READER,
+      parameters: [entryId],
+      responses: {
+        200: json(
+          { type: 'object', properties: { entry: ref('LibraryEntry') }, required: ['entry'] },
+          'The book.',
+        ),
+        ...errors(401, 404, 429),
+      },
+    },
     patch: {
       operationId: 'updateEntry',
       tags: ['Library'],

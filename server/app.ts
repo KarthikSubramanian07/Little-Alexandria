@@ -192,12 +192,17 @@ reader.get('/search', async (c) => {
 
 reader.get('/library', async (c) => {
   const store = storeOf(c)
+  const descriptions = c.req.query('descriptions') !== 'false'
   const [entries, goals] = await Promise.all([
-    store.listEntries(c.get('userId')),
+    store.listEntries(c.get('userId'), { descriptions }),
     store.getGoals(c.get('userId')),
   ])
   return c.json({ entries, goals })
 })
+
+reader.get('/library/:id', async (c) =>
+  c.json({ entry: await storeOf(c).getEntry(c.get('userId'), c.req.param('id')) }),
+)
 
 reader.post('/library', async (c) => {
   const input = await body(c, addBookSchema)
