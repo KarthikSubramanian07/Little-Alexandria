@@ -108,12 +108,12 @@ pnpm dev                         # Vite on :5173, Pages Functions + local D1 on 
 
 Open <http://localhost:5173> and step in as a guest. Google sign-in needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.dev.vars`, with `http://localhost:5173/api/auth/google/callback` as an authorised redirect URI.
 
-| Command                                         | What it does                                                                                                                                            |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm test`                                     | Unit and API tests (Vitest). API tests run against a real in-memory D1.                                                                                 |
-| `pnpm test:e2e`                                 | Playwright on desktop and phone, against the production build under `wrangler pages dev` with the offline catalogue, including axe accessibility scans. |
-| `pnpm lint` · `pnpm typecheck`                  | ESLint and TypeScript project references.                                                                                                               |
-| `pnpm dlx tsx scripts/check-import.ts list.csv` | Dry-run an import against the live catalogue and report what matched.                                                                                   |
+| Command                                              | What it does                                                                                                                                            |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm test`                                          | Unit and API tests (Vitest). API tests run against a real in-memory D1.                                                                                 |
+| `pnpm test:e2e`                                      | Playwright on desktop and phone, against the production build under `wrangler pages dev` with the offline catalogue, including axe accessibility scans. |
+| `pnpm lint` · `pnpm typecheck` · `pnpm format:check` | ESLint, TypeScript project references, and Prettier.                                                                                                    |
+| `pnpm dlx tsx scripts/check-import.ts list.csv`      | Dry-run an import against the live catalogue and report what matched.                                                                                   |
 
 ## Deploying
 
