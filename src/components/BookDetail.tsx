@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { clsx } from 'clsx'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Dialog } from 'radix-ui'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { SHELF_LABELS, SHELVES, type LibraryEntry } from '../../shared/types'
 import { api } from '../lib/api'
 import { gentle, settle, snappy } from '../lib/motion'
@@ -437,7 +437,7 @@ function DateField({
   )
 }
 
-/** Notes save themselves a moment after you stop typing, and again when you leave the field. */
+/** Notes save themselves a moment after you stop typing, and when you leave the field or the card. */
 function NotesField({
   initial,
   onSave,
@@ -447,23 +447,31 @@ function NotesField({
 }) {
   const [text, setText] = useState(initial ?? '')
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
-  const saved = useRef(initial ?? '')
+  // What was last sent, so leaving the field and then the card saves only once.
+  const sent = useRef(initial ?? '')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
-  const flush = async (value: string) => {
+  const flush = async () => {
     clearTimeout(timer.current)
-    if (value === saved.current) return
+    const before = sent.current
+    if (text === before) return
+    sent.current = text
     setStatus('saving')
     try {
-      await onSave(value.trim() ? value : null)
-      saved.current = value
+      await onSave(text.trim() ? text : null)
       setStatus('saved')
     } catch {
+      if (sent.current === text) sent.current = before
       setStatus('idle')
     }
   }
 
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const save = useEffectEvent(() => void flush())
+  useEffect(() => {
+    timer.current = setTimeout(save, 900)
+    return () => clearTimeout(timer.current)
+  }, [text])
+  useEffect(() => () => save(), [])
 
   return (
     <label className="mt-6 block">
@@ -489,13 +497,10 @@ function NotesField({
         maxLength={20000}
         placeholder="What stayed with you? A line, a feeling, who you'd lend it to…"
         onChange={(event) => {
-          const value = event.target.value
-          setText(value)
+          setText(event.target.value)
           setStatus('idle')
-          clearTimeout(timer.current)
-          timer.current = setTimeout(() => void flush(value), 900)
         }}
-        onBlur={() => void flush(text)}
+        onBlur={() => void flush()}
         className="w-full resize-y rounded-xl border border-line-control bg-card px-4 py-3 font-display text-[1.05rem] leading-relaxed text-ink transition placeholder:text-ink-faint focus:border-moss"
         style={{
           backgroundImage:

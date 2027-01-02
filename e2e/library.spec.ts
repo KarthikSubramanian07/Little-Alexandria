@@ -114,6 +114,20 @@ test('the garden blooms for finished books and keeps a goal', async ({ page }) =
 const savedEntries = (page: Page) =>
   page.evaluate(async () => (await (await fetch('/api/library')).json()).entries)
 
+test('notes typed just before the card closes are kept', async ({ page }) => {
+  await signIn(page)
+  await shelveBook(page, 'dune', 'Dune')
+  await shelf(page, 'Want to Read')
+    .getByRole('button', { name: /^Dune\b/ })
+    .click()
+  await page.getByPlaceholder(/what stayed with you/i).click()
+  await page.keyboard.type('The spice must flow.')
+  await page.keyboard.press('Escape')
+  await expect
+    .poll(async () => (await savedEntries(page))[0].notes, { timeout: 5_000 })
+    .toBe('The spice must flow.')
+})
+
 test('undo puts a book back with its stars, notes, dates, and place', async ({ page }) => {
   await signIn(page)
   await shelveBook(page, 'piranesi', 'Piranesi', 'Read')
