@@ -137,6 +137,7 @@ function slugifyHandle(name: string): string {
 interface EntryDetails {
   rating?: number | null
   notes?: string | null
+  /** Left out, today; null, unknown. */
   finishedAt?: string | null
   finishedApprox?: boolean
   genreHint?: string | null
@@ -324,10 +325,7 @@ export function createStore(db: D1Database) {
         shelf,
         today,
       )
-      // An import that knows when a book was finished doesn't pretend it was today.
-      const known = shelf === 'read' && details.finishedAt
-      const finishedAt = known ? details.finishedAt! : stamped.finishedAt
-      const startedAt = known ? null : stamped.startedAt
+      const finishedAt = details.finishedAt === undefined ? stamped.finishedAt : details.finishedAt
       const genres =
         book.genres.length === 0 && details.genreHint ? [details.genreHint] : book.genres
       const id = crypto.randomUUID()
@@ -369,9 +367,9 @@ export function createStore(db: D1Database) {
               position,
               details.rating ?? null,
               details.notes ?? null,
-              startedAt,
+              stamped.startedAt,
               finishedAt,
-              known && details.finishedApprox ? 1 : 0,
+              finishedAt && details.finishedApprox ? 1 : 0,
               now,
               now,
             ),

@@ -302,7 +302,7 @@ reader.post('/import', async (c) => {
       const entry = await store.addEntry(userId, book, row.shelf, today, {
         rating: row.rating,
         notes: row.notes,
-        finishedAt,
+        finishedAt: row.shelf === 'read' ? finishedAt : undefined,
         finishedApprox: !row.finishedAt && row.finishedYear !== null,
         // Hints land in the shared books table, so only our own genre names get in.
         genreHint: row.genreHint && KNOWN_GENRES.has(row.genreHint) ? row.genreHint : null,

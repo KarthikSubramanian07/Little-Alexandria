@@ -408,6 +408,13 @@ describe('import', () => {
     expect((await (await call('/api/library')).json()).entries).toHaveLength(titles.length)
   })
 
+  it('leaves the finish date of a read book empty when the list doesn’t know it', async () => {
+    const call = await signedIn()
+    const [outcome] = await send(call, [row('Dune', { shelf: 'read', rating: 5 })])
+    expect(outcome.entry).toMatchObject({ shelf: 'read', finishedAt: null, finishedApprox: false })
+    expect((await (await call('/api/stats?year=2026')).json()).booksRead).toBe(0)
+  })
+
   it('caps batch size', async () => {
     const call = await signedIn()
     const rows = Array.from({ length: 7 }, (_, i) => row(`Book ${i}`))

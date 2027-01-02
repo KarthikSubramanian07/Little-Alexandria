@@ -80,6 +80,34 @@ describe('parseReadingList', () => {
     expect(rows[2]!.shelf).toBe('reading')
   })
 
+  it('reads a year alone as a year, and anything implausible as unknown', () => {
+    const goodreads = (read: string) =>
+      parseReadingList(`Title,Author,Date Read,Exclusive Shelf\nDune,F H,${read},read`).rows[0]
+    expect(goodreads('2023')).toMatchObject({ finishedAt: null, finishedYear: 2023 })
+    expect(goodreads('2023/05')).toMatchObject({ finishedAt: null, finishedYear: 2023 })
+    expect(goodreads('2023/05/09')).toMatchObject({ finishedAt: '2023-05-09', finishedYear: null })
+    expect(goodreads('')).toMatchObject({ finishedAt: null, finishedYear: null })
+    expect(goodreads('0202')).toMatchObject({ finishedAt: null, finishedYear: null })
+
+    // A year of publication, not one the reader lived through.
+    const { rows } = parseReadingList('Title,Author,Year\nPride and Prejudice,Jane Austen,1813')
+    expect(rows[0]).toMatchObject({ shelf: 'want_to_read', finishedYear: null })
+  })
+
+  it('drops an ISBN it can’t use instead of passing on a broken one', () => {
+    const { rows } = parseReadingList(
+      'Title,Author,ISBN13,Exclusive Shelf\nDune,F H,97X0441172719,read',
+    )
+    expect(rows[0]!.isbn).toBeNull()
+  })
+
+  it('keeps the line breaks in notes, and only there', () => {
+    const { rows } = parseReadingList(
+      'Title,Author,Exclusive Shelf,My Review\n"The\nHobbit",J  T,read,"One.\r\n\r\n  - two\n"',
+    )
+    expect(rows[0]).toMatchObject({ title: 'The Hobbit', author: 'J T', notes: 'One.\n\n  - two' })
+  })
+
   it('reads a StoryGraph export', () => {
     const text = [
       'Title,Authors,ISBN/UID,Read Status,Star Rating,Last Date Read,Review',
@@ -97,6 +125,24 @@ describe('parseReadingList', () => {
 })
 
 describe('mergeRows', () => {
+  it('tells books apart in any script', () => {
+    const list = (text: string) => mergeRows(parseReadingList(text).rows).map((row) => row.title)
+    const titles = [
+      'Война и мир',
+      'Идиот',
+      '人間失格',
+      'こころ',
+      'हिंदी',
+      'हिंदू',
+      'בראשית',
+      'Dune',
+      'Dune 2',
+    ]
+    expect(list(titles.map((title) => `${title},Автор`).join('\n'))).toEqual(titles)
+    expect(list('Война и мир,Лев Толстой\nВОЙНА И МИР!,Лев Толстой\n')).toHaveLength(1)
+    expect(list('Identity,Лев Толстой\nIdentity,Иван Бунин')).toHaveLength(2)
+  })
+
   it('keeps one row per book, preferring the furthest-along shelf', () => {
     const want = parseReadingList('Dune,Frank Herbert\n', 'Books List - Sci-Fi.csv').rows
     const read = parseReadingList('Dune,Frank Herbert,2024\n', 'Books List - Read.csv').rows
@@ -108,21 +154,4 @@ describe('mergeRows', () => {
       genreHint: 'Science Fiction',
     })
   })
-})
-it('tells books apart in any script', () => {
-  const list = (text: string) => mergeRows(parseReadingList(text).rows).map((row) => row.title)
-  const titles = [
-    'Война и мир',
-    'Идиот',
-    '人間失格',
-    'こころ',
-    'हिंदी',
-    'हिंदू',
-    'בראשית',
-    'Dune',
-    'Dune 2',
-  ]
-  expect(list(titles.map((title) => `${title},Автор`).join('\n'))).toEqual(titles)
-  expect(list('Война и мир,Лев Толстой\nВОЙНА И МИР!,Лев Толстой\n')).toHaveLength(1)
-  expect(list('Identity,Лев Толстой\nIdentity,Иван Бунин')).toHaveLength(2)
 })
