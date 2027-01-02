@@ -205,8 +205,8 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/gaegu':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/ibm-plex-mono':
         specifier: ^5.3.2
         version: 5.3.2
@@ -731,8 +731,8 @@ packages:
   '@fontsource-variable/hanken-grotesk@5.3.1':
     resolution: {integrity: sha512-ySeVPck2WO9F12RQchVM102SIfKWVR7mnP0cMBMO9XN2hKduqluDJkZ3mCVKRcWP9YaZj4ZZ9gKNitzGc9izFA==}
 
-  '@fontsource/gaegu@5.3.1':
-    resolution: {integrity: sha512-oPWH6D6t2kZ4P/TqpmiPpgA12Kxk4CBQa4R/meF5bc4tcBS4RSdmHwR/1FGb66KOwyjxvvwJTH+Darlx8sBhlg==}
+  '@fontsource/gaegu@6.0.1':
+    resolution: {integrity: sha512-9iz9THUXGc72RGiMFTBB/s7xZTqnot4zT421zAP17E1WdzAkLFfzDs81pPAji7oAGrZ+lGQcz5iPTUi3aF8zFA==}
 
   '@fontsource/ibm-plex-mono@5.3.2':
     resolution: {integrity: sha512-FTiS2Eikv25AeMo5qslJhEAV4VWzREQE37VzgXCd3ekccNCGaegEhJdj+rPTvAIxNbshImF1GzOcLFQR9d6T/w==}
@@ -3892,7 +3892,7 @@ snapshots:
 
   '@fontsource-variable/hanken-grotesk@5.3.1': {}
 
-  '@fontsource/gaegu@5.3.1': {}
+  '@fontsource/gaegu@6.0.1': {}
 
   '@fontsource/ibm-plex-mono@5.3.2': {}
 
