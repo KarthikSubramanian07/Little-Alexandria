@@ -12,13 +12,18 @@ const sizes = (process.env.SIZES ?? 'desktop,phone').split(',')
 const browser = await chromium.launch()
 for (const size of sizes) {
   for (const theme of themes) {
-    const context = await browser.newContext({ viewport: viewports[size], colorScheme: theme, deviceScaleFactor: 2 })
+    const context = await browser.newContext({
+      viewport: viewports[size],
+      colorScheme: theme,
+      deviceScaleFactor: 2,
+    })
     const page = await context.newPage()
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
     page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
     await page.goto(`${base}/`)
-    if (!process.env.NOLOGIN) await page.request.post(`${base}/api/auth/guest`, { headers: { Origin: base } })
+    if (!process.env.NOLOGIN)
+      await page.request.post(`${base}/api/auth/guest`, { headers: { Origin: base } })
     for (const path of pages) {
       await page.goto(`${base}${path}`, { waitUntil: 'networkidle' })
       await page.waitForTimeout(Number(process.env.WAIT ?? 2600))

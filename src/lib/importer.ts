@@ -19,7 +19,15 @@ interface ImportState {
   error: string | null
 }
 
-const IDLE: ImportState = { status: 'idle', total: 0, added: 0, existing: 0, unmatched: [], latest: null, error: null }
+const IDLE: ImportState = {
+  status: 'idle',
+  total: 0,
+  added: 0,
+  existing: 0,
+  unmatched: [],
+  latest: null,
+  error: null,
+}
 const CONCURRENCY = 2
 const storageKey = (userId: string) => `la-import:${userId}`
 
@@ -65,7 +73,8 @@ async function run(client: QueryClient, id: number) {
               data ? { ...data, entries: [...data.entries, outcome.entry] } : data,
             )
           } else if (outcome.status === 'exists') existing++
-          else if (outcome.status === 'unmatched') unmatched.push({ title: outcome.title, author: outcome.author })
+          else if (outcome.status === 'unmatched')
+            unmatched.push({ title: outcome.title, author: outcome.author })
           else retry.push(batch[i]!)
         }
         const lastAdded = outcomes.findLast((outcome) => outcome.status === 'added')
@@ -85,7 +94,10 @@ async function run(client: QueryClient, id: number) {
         queue.unshift(...batch)
         backoff = Math.min(30_000, (backoff || 2_000) * 2)
         if (backoff >= 30_000) {
-          set({ status: 'error', error: error instanceof Error ? error.message : 'The import stalled' })
+          set({
+            status: 'error',
+            error: error instanceof Error ? error.message : 'The import stalled',
+          })
           return
         }
         await sleep(backoff)

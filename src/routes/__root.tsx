@@ -40,7 +40,8 @@ function Root() {
         mobileOffset={{ bottom: 96 }}
         toastOptions={{
           classNames: {
-            toast: '!rounded-2xl !border !border-line !bg-card !text-ink !font-sans !shadow-[0_18px_40px_-16px_rgb(var(--shadow-rgb)/0.5)]',
+            toast:
+              '!rounded-2xl !border !border-line !bg-card !text-ink !font-sans !shadow-[0_18px_40px_-16px_rgb(var(--shadow-rgb)/0.5)]',
             actionButton: '!rounded-full !bg-moss !text-on-moss !font-medium',
           },
         }}
@@ -56,7 +57,9 @@ function NotFound() {
         <PotWithSprout />
       </div>
       <h1 className="mt-6 font-display text-4xl font-medium">This shelf is empty</h1>
-      <p className="mt-3 font-hand text-xl text-ink-soft">The page you were looking for has been checked out, or never existed.</p>
+      <p className="mt-3 font-hand text-xl text-ink-soft">
+        The page you were looking for has been checked out, or never existed.
+      </p>
       <Link to="/" className="mt-8 rounded-full bg-moss px-5 py-2.5 font-medium text-on-moss">
         Back to the front desk
       </Link>

@@ -88,7 +88,8 @@ export const api = {
   update: (id: string, patch: EntryPatch) =>
     request<{ entry: LibraryEntry }>(`/library/${id}`, json('PATCH', patch)),
   remove: (id: string) => request<void>(`/library/${id}`, json('DELETE')),
-  spine: (id: string, color: string) => request<void>(`/library/${id}/spine`, json('PUT', { color })),
+  spine: (id: string, color: string) =>
+    request<void>(`/library/${id}/spine`, json('PUT', { color })),
   setGoal: (year: number, target: number) =>
     request<{ year: number; target: number }>(`/goals/${year}`, json('PUT', { target })),
   stats: (year: number) => request<ReadingStats>(`/stats?year=${year}`),

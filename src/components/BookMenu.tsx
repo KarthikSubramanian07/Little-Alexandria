@@ -32,9 +32,15 @@ export function BookMenu({ entry }: { entry: LibraryEntry }) {
           sideOffset={6}
           className="z-50 min-w-48 origin-[var(--radix-dropdown-menu-content-transform-origin)] rounded-xl border border-line bg-card p-1.5 shadow-[0_18px_40px_-14px_rgb(var(--shadow-rgb)/0.45)] data-[state=open]:animate-[menu-in_160ms_var(--ease-out-soft)]"
         >
-          <DropdownMenu.Label className="px-3 pt-1.5 pb-1 font-hand text-base text-ink-faint">Move to…</DropdownMenu.Label>
+          <DropdownMenu.Label className="px-3 pt-1.5 pb-1 font-hand text-base text-ink-faint">
+            Move to…
+          </DropdownMenu.Label>
           {SHELVES.filter((shelf) => shelf !== entry.shelf).map((shelf) => (
-            <DropdownMenu.Item key={shelf} className={itemClass} onSelect={() => move(entry, shelf)}>
+            <DropdownMenu.Item
+              key={shelf}
+              className={itemClass}
+              onSelect={() => move(entry, shelf)}
+            >
               {SHELF_LABELS[shelf]}
             </DropdownMenu.Item>
           ))}

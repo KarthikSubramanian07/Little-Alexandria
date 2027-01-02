@@ -21,7 +21,15 @@ interface FlowerProps {
  * One hand-drawn flower. The stem draws itself upward, then the bloom opens.
  * Shapes are deliberately a little lopsided: drawn, not constructed.
  */
-export function Flower({ color, height = 110, seed, kind, delay = 0, className, title }: FlowerProps) {
+export function Flower({
+  color,
+  height = 110,
+  seed,
+  kind,
+  delay = 0,
+  className,
+  title,
+}: FlowerProps) {
   const reduce = useReducedMotion()
   const rand = seeded(seed)
   const flowerKind = kind ?? KINDS[Math.floor(rand() * KINDS.length)]!
@@ -49,7 +57,12 @@ export function Flower({ color, height = 110, seed, kind, delay = 0, className, 
       }
 
   return (
-    <svg viewBox="0 0 60 160" className={className} role={title ? 'img' : undefined} aria-hidden={!title}>
+    <svg
+      viewBox="0 0 60 160"
+      className={className}
+      role={title ? 'img' : undefined}
+      aria-hidden={!title}
+    >
       {title ? <title>{title}</title> : null}
       <g filter="url(#la-wobble)" strokeLinecap="round" strokeLinejoin="round">
         <motion.path d={stem} fill="none" stroke={CRAYON.moss} strokeWidth="3" {...grow} />

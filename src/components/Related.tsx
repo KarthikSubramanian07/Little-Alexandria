@@ -11,7 +11,9 @@ function MiniBook({ result, index = 0 }: { result: SearchResult; index?: number 
   const add = useAddBook()
   const { data } = useLibrary()
   const [failed, setFailed] = useState(false)
-  const owned = data?.entries.find((entry) => entry.book.id === `${result.source}:${result.sourceId}`)
+  const owned = data?.entries.find(
+    (entry) => entry.book.id === `${result.source}:${result.sourceId}`,
+  )
   return (
     <motion.li
       className="flex w-28 shrink-0 list-none flex-col sm:w-32"
@@ -21,16 +23,30 @@ function MiniBook({ result, index = 0 }: { result: SearchResult; index?: number 
     >
       <div className="aspect-[2/3] overflow-hidden rounded-[3px] bg-paper-deep shadow-[3px_5px_14px_-6px_rgb(var(--shadow-rgb)/0.6)]">
         {result.thumbnailUrl && !failed ? (
-          <img src={result.thumbnailUrl} alt="" loading="lazy" className="h-full w-full object-cover" onError={() => setFailed(true)} />
+          <img
+            src={result.thumbnailUrl}
+            alt=""
+            loading="lazy"
+            className="h-full w-full object-cover"
+            onError={() => setFailed(true)}
+          />
         ) : (
-          <div className="grid h-full place-items-center p-2 text-center font-display text-sm text-ink-soft">{result.title}</div>
+          <div className="grid h-full place-items-center p-2 text-center font-display text-sm text-ink-soft">
+            {result.title}
+          </div>
         )}
       </div>
       <p className="mt-2 line-clamp-2 font-display text-sm leading-snug">{result.title}</p>
       <p className="truncate text-xs text-ink-faint">{result.authors[0] ?? ''}</p>
       <AnimatePresence mode="wait" initial={false}>
         {owned ? (
-          <motion.span key="owned" initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={snappy} className="mt-1.5 text-xs font-medium text-moss">
+          <motion.span
+            key="owned"
+            initial={{ scale: 0.7, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={snappy}
+            className="mt-1.5 text-xs font-medium text-moss"
+          >
             ✓ {SHELF_LABELS[owned.shelf]}
           </motion.span>
         ) : (
@@ -44,7 +60,12 @@ function MiniBook({ result, index = 0 }: { result: SearchResult; index?: number 
             aria-label={`Want to read: ${result.title}`}
           >
             <svg viewBox="0 0 12 12" className="mr-1 inline size-2.5 align-[-1px]" aria-hidden>
-              <path d="M6 1.5v9M1.5 6h9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              <path
+                d="M6 1.5v9M1.5 6h9"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
             </svg>
             Want to read
           </motion.button>
@@ -54,7 +75,15 @@ function MiniBook({ result, index = 0 }: { result: SearchResult; index?: number 
   )
 }
 
-export function MiniShelf({ title, books, action }: { title: string; books: SearchResult[]; action?: React.ReactNode }) {
+export function MiniShelf({
+  title,
+  books,
+  action,
+}: {
+  title: string
+  books: SearchResult[]
+  action?: React.ReactNode
+}) {
   if (books.length === 0) return null
   return (
     <section className="mt-10">
@@ -100,8 +129,12 @@ function OnScreen({ adaptations }: { adaptations: Adaptation[] }) {
                 )}
               </svg>
               {adaptation.title}
-              {adaptation.year && <span className="font-mono text-xs text-ink-faint">{adaptation.year}</span>}
-              <span className="sr-only">({adaptation.kind === 'series' ? 'TV series' : 'film'}, opens Wikipedia)</span>
+              {adaptation.year && (
+                <span className="font-mono text-xs text-ink-faint">{adaptation.year}</span>
+              )}
+              <span className="sr-only">
+                ({adaptation.kind === 'series' ? 'TV series' : 'film'}, opens Wikipedia)
+              </span>
             </a>
           </li>
         ))}
@@ -123,7 +156,11 @@ export function RelatedShelves({
   const author = entry.book.authors[0]
   if (related.isPending) {
     return (
-      <div className="mt-12 border-t border-line pt-8" aria-busy aria-label="Finding books like this one">
+      <div
+        className="mt-12 border-t border-line pt-8"
+        aria-busy
+        aria-label="Finding books like this one"
+      >
         <div className="h-6 w-48 animate-pulse rounded bg-line" />
         <div className="mt-4 flex gap-4">
           {[0, 1, 2, 3, 4].map((i) => (
@@ -144,7 +181,11 @@ export function RelatedShelves({
         books={byAuthor}
         action={
           author && onSearch ? (
-            <button type="button" onClick={() => onSearch(author)} className="text-sm font-medium text-moss hover:underline">
+            <button
+              type="button"
+              onClick={() => onSearch(author)}
+              className="text-sm font-medium text-moss hover:underline"
+            >
               All their books
             </button>
           ) : undefined

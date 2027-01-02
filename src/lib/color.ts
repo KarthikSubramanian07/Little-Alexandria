@@ -31,21 +31,35 @@ export function sampleSpineColor(image: HTMLImageElement): string | null {
 
 /** A stable, pleasant cloth colour for books without a cover, derived from the title. */
 export function fallbackSpine(seed: string): string {
-  const cloths = ['#6b3f36', '#3f5a4a', '#2f4058', '#7a5a2f', '#5a3f5e', '#4d5a33', '#7d4b2a', '#33525a']
+  const cloths = [
+    '#6b3f36',
+    '#3f5a4a',
+    '#2f4058',
+    '#7a5a2f',
+    '#5a3f5e',
+    '#4d5a33',
+    '#7d4b2a',
+    '#33525a',
+  ]
   let hash = 0
   for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
   return cloths[hash % cloths.length]!
 }
 
 function toHsl(hex: string): [number, number, number] {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [
+    number,
+    number,
+    number,
+  ]
   const max = Math.max(r, g, b)
   const min = Math.min(r, g, b)
   const l = (max + min) / 2
   if (max === min) return [0, 0, l]
   const d = max - min
   const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
-  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  const h =
+    max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4
   return [h * 60, s, l]
 }
 

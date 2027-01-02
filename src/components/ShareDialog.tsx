@@ -16,7 +16,15 @@ const shareUrl = (handle: string) => `${window.location.origin}/u/${handle}`
  * Turn sharing on, pick an address, and send it. Shelves, stars, and the
  * garden are shared; notes and email never are.
  */
-export function ShareDialog({ user, open, onOpenChange }: { user: User; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function ShareDialog({
+  user,
+  open,
+  onOpenChange,
+}: {
+  user: User
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const client = useQueryClient()
   const [handle, setHandle] = useState(user.handle)
   const [saving, setSaving] = useState(false)
@@ -39,7 +47,11 @@ export function ShareDialog({ user, open, onOpenChange }: { user: User; open: bo
   }
 
   const share = async () => {
-    const data = { title: `${user.name.split(' ')[0]}’s library`, text: 'Have a look at my bookshelf on Little Alexandria', url }
+    const data = {
+      title: `${user.name.split(' ')[0]}’s library`,
+      text: 'Have a look at my bookshelf on Little Alexandria',
+      url,
+    }
     if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
       await navigator.share(data).catch(() => undefined)
       return
@@ -50,14 +62,17 @@ export function ShareDialog({ user, open, onOpenChange }: { user: User; open: bo
     setTimeout(() => setCopied(false), 1800)
   }
 
-  const handleError = handle !== user.handle ? handleSchema.safeParse(handle).error?.issues[0]?.message : undefined
+  const handleError =
+    handle !== user.handle ? handleSchema.safeParse(handle).error?.issues[0]?.message : undefined
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-[rgb(var(--shadow-rgb)/0.35)] backdrop-blur-[3px] data-[state=open]:animate-[fade-in_200ms_ease-out]" />
         <Dialog.Content className="fixed inset-x-3 top-[12dvh] z-50 mx-auto max-w-md rounded-2xl border border-line bg-card p-6 shadow-[0_40px_80px_-30px_rgb(var(--shadow-rgb)/0.6)] data-[state=open]:animate-[dialog-in_260ms_var(--ease-out-soft)]">
-          <Dialog.Title className="font-display text-2xl font-medium tracking-tight">Share your shelves</Dialog.Title>
+          <Dialog.Title className="font-display text-2xl font-medium tracking-tight">
+            Share your shelves
+          </Dialog.Title>
           <Dialog.Description className="mt-1 text-sm text-ink-soft">
             Anyone with the link can browse your shelves, stars, and garden. Your notes stay yours.
           </Dialog.Description>
@@ -71,12 +86,19 @@ export function ShareDialog({ user, open, onOpenChange }: { user: User; open: bo
             className="mt-6 flex w-full items-center justify-between gap-4 rounded-xl border border-line px-4 py-3 text-left transition hover:border-line-strong"
           >
             <span>
-              <span className="block font-medium">{user.isPublic ? 'Your library is open' : 'Your library is private'}</span>
+              <span className="block font-medium">
+                {user.isPublic ? 'Your library is open' : 'Your library is private'}
+              </span>
               <span className="block font-hand text-base text-ink-faint">
                 {user.isPublic ? 'the doors are open, come on in' : 'only you can see it right now'}
               </span>
             </span>
-            <span className={clsx('relative h-7 w-12 shrink-0 rounded-full transition-colors', user.isPublic ? 'bg-moss' : 'bg-line-strong')}>
+            <span
+              className={clsx(
+                'relative h-7 w-12 shrink-0 rounded-full transition-colors',
+                user.isPublic ? 'bg-moss' : 'bg-line-strong',
+              )}
+            >
               <motion.span
                 className="absolute top-1 size-5 rounded-full bg-card shadow"
                 animate={{ left: user.isPublic ? 24 : 4 }}
@@ -101,7 +123,9 @@ export function ShareDialog({ user, open, onOpenChange }: { user: User; open: bo
                 <input
                   id="handle"
                   value={handle}
-                  onChange={(event) => setHandle(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
+                  onChange={(event) =>
+                    setHandle(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))
+                  }
                   maxLength={30}
                   className="min-w-0 flex-1 bg-transparent py-2 font-mono text-sm outline-none pointer-coarse:py-2.5 pointer-coarse:text-base"
                   spellCheck={false}
@@ -109,12 +133,18 @@ export function ShareDialog({ user, open, onOpenChange }: { user: User; open: bo
                 />
               </div>
               {handle !== user.handle && (
-                <button type="submit" disabled={saving || Boolean(handleError)} className="rounded-full bg-moss px-4 py-2 text-sm font-medium text-on-moss disabled:opacity-40">
+                <button
+                  type="submit"
+                  disabled={saving || Boolean(handleError)}
+                  className="rounded-full bg-moss px-4 py-2 text-sm font-medium text-on-moss disabled:opacity-40"
+                >
                   Save
                 </button>
               )}
             </div>
-            {(handleError || error) && <p className="mt-1.5 text-sm text-rose">{handleError ?? error}</p>}
+            {(handleError || error) && (
+              <p className="mt-1.5 text-sm text-rose">{handleError ?? error}</p>
+            )}
           </form>
 
           <div className="mt-6 flex items-center gap-2">
@@ -127,12 +157,21 @@ export function ShareDialog({ user, open, onOpenChange }: { user: User; open: bo
               {copied ? 'Copied ✓' : 'Copy link'}
             </button>
             {user.isPublic && (
-              <a href={url} target="_blank" rel="noreferrer" className="rounded-full border border-line-strong px-5 py-3 text-sm font-medium hover:border-moss">
+              <a
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-full border border-line-strong px-5 py-3 text-sm font-medium hover:border-moss"
+              >
                 Preview
               </a>
             )}
           </div>
-          {!user.isPublic && <p className="mt-2 text-center font-hand text-base text-ink-faint">open your library to get a link</p>}
+          {!user.isPublic && (
+            <p className="mt-2 text-center font-hand text-base text-ink-faint">
+              open your library to get a link
+            </p>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

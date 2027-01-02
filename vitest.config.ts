@@ -26,7 +26,12 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['server/**', 'shared/**', 'src/**'],
-      exclude: ['**/*.test.*', '**/test/**', 'src/routeTree.gen.ts', 'server/sources/fixtures-data.ts'],
+      exclude: [
+        '**/*.test.*',
+        '**/test/**',
+        'src/routeTree.gen.ts',
+        'server/sources/fixtures-data.ts',
+      ],
     },
   },
 })

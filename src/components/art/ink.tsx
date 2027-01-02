@@ -11,9 +11,21 @@ export function InkDefs() {
           <feDisplacementMap in="SourceGraphic" scale="2.6" />
         </filter>
         <filter id="la-crayon" x="-10%" y="-10%" width="120%" height="120%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="warp" />
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.035"
+            numOctaves="2"
+            seed="7"
+            result="warp"
+          />
           <feDisplacementMap in="SourceGraphic" in2="warp" scale="2.4" result="wobbly" />
-          <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="11" result="grain" />
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="1.1"
+            numOctaves="2"
+            seed="11"
+            result="grain"
+          />
           <feColorMatrix
             in="grain"
             type="matrix"

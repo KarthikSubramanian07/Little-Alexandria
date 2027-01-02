@@ -3,7 +3,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useRef, useState, type KeyboardEvent } from 'react'
 
 // A five-point star drawn by hand: the points aren't quite even, on purpose.
-const STAR = 'M12 2.6 L14.7 8.6 L21.1 9.2 L16.3 13.5 L17.8 19.9 L12 16.5 L6.3 20 L7.7 13.6 L2.8 9.3 L9.3 8.5 Z'
+const STAR =
+  'M12 2.6 L14.7 8.6 L21.1 9.2 L16.3 13.5 L17.8 19.9 L12 16.5 L6.3 20 L7.7 13.6 L2.8 9.3 L9.3 8.5 Z'
 const WORDS = ['', 'Not for me', 'It was fine', 'Liked it', 'Really liked it', 'Loved it']
 
 interface StarRatingProps {
@@ -44,7 +45,13 @@ export function StarRating({ value, onChange, label = 'Your rating' }: StarRatin
 
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      <div role="radiogroup" aria-label={label} className="flex" onMouseLeave={() => setHover(null)} onKeyDown={onKeyDown}>
+      <div
+        role="radiogroup"
+        aria-label={label}
+        className="flex"
+        onMouseLeave={() => setHover(null)}
+        onKeyDown={onKeyDown}
+      >
         {[1, 2, 3, 4, 5].map((star) => {
           const filled = star <= shown
           const checked = value === star
@@ -79,16 +86,16 @@ export function StarRating({ value, onChange, label = 'Your rating' }: StarRatin
                   filter="url(#la-wobble)"
                   className={clsx(
                     'transition-[fill,stroke] duration-200',
-                    filled ? 'fill-marigold stroke-[color-mix(in_oklab,var(--marigold)_60%,var(--ink))]' : 'fill-transparent stroke-line-strong',
+                    filled
+                      ? 'fill-marigold stroke-[color-mix(in_oklab,var(--marigold)_60%,var(--ink))]'
+                      : 'fill-transparent stroke-line-strong',
                   )}
                   strokeWidth="1.6"
                   strokeLinejoin="round"
                 />
               </motion.svg>
               <AnimatePresence>
-                {checked && !reduce && burst > 0 && (
-                  <Sparks key={burst} />
-                )}
+                {checked && !reduce && burst > 0 && <Sparks key={burst} />}
               </AnimatePresence>
             </button>
           )
@@ -112,7 +119,12 @@ function Sparks() {
             key={i}
             className="absolute top-1/2 left-1/2 size-1.5 rounded-full bg-marigold"
             initial={{ x: '-50%', y: '-50%', opacity: 1, scale: 1 }}
-            animate={{ x: `calc(-50% + ${Math.cos(angle) * 22}px)`, y: `calc(-50% + ${Math.sin(angle) * 22}px)`, opacity: 0, scale: 0.4 }}
+            animate={{
+              x: `calc(-50% + ${Math.cos(angle) * 22}px)`,
+              y: `calc(-50% + ${Math.sin(angle) * 22}px)`,
+              opacity: 0,
+              scale: 0.4,
+            }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
           />

@@ -21,14 +21,12 @@ export const Route = createFileRoute('/library')({
 })
 
 /** Lowercase, unaccented text for forgiving filtering. */
-const fold = (value: string) =>
-  value
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
+const fold = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 function matches(entry: LibraryEntry, terms: string[]) {
-  const haystack = fold([entry.book.title, entry.book.subtitle, ...entry.book.authors, ...entry.book.genres].join(' '))
+  const haystack = fold(
+    [entry.book.title, entry.book.subtitle, ...entry.book.authors, ...entry.book.genres].join(' '),
+  )
   return terms.every((term) => haystack.includes(term))
 }
 
@@ -50,7 +48,10 @@ function LibraryPage() {
 
   const terms = fold(deferredFilter).split(/\s+/).filter(Boolean)
   const entries = useMemo(
-    () => (terms.length && data ? data.entries.filter((entry) => matches(entry, terms)) : (data?.entries ?? [])),
+    () =>
+      terms.length && data
+        ? data.entries.filter((entry) => matches(entry, terms))
+        : (data?.entries ?? []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data, deferredFilter],
   )
@@ -71,13 +72,20 @@ function LibraryPage() {
           <p className="font-hand text-xl text-moss">
             {greeting()}, {user.name.split(' ')[0]}
           </p>
-          <h1 className="font-display text-[clamp(2.2rem,5vw,3.4rem)] leading-none font-medium tracking-tight">Your shelves</h1>
+          <h1 className="font-display text-[clamp(2.2rem,5vw,3.4rem)] leading-none font-medium tracking-tight">
+            Your shelves
+          </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {total > 8 && (
             <label className="field flex items-center gap-2 rounded-full border border-line-control bg-card px-3.5 py-1.5">
               <svg viewBox="0 0 20 20" className="size-4 text-ink-faint" aria-hidden>
-                <path d="M3 5h14M6 10h8M9 15h2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                <path
+                  d="M3 5h14M6 10h8M9 15h2"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
               </svg>
               <span className="sr-only">Filter your shelves</span>
               <input
@@ -87,7 +95,12 @@ function LibraryPage() {
                 className="w-36 bg-transparent text-sm outline-none placeholder:text-ink-faint pointer-coarse:text-base sm:w-44"
               />
               {filter && (
-                <button type="button" onClick={() => setFilter('')} aria-label="Clear filter" className="text-ink-faint hover:text-ink">
+                <button
+                  type="button"
+                  onClick={() => setFilter('')}
+                  aria-label="Clear filter"
+                  className="text-ink-faint hover:text-ink"
+                >
                   ×
                 </button>
               )}
@@ -116,18 +129,29 @@ function LibraryPage() {
       ) : isError ? (
         <div className="rounded-2xl border border-line p-10 text-center">
           <p className="font-hand text-xl text-ink-soft">{error.message}</p>
-          <button type="button" onClick={() => void refetch()} className="mt-4 rounded-full bg-moss px-4 py-2 text-on-moss">
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="mt-4 rounded-full bg-moss px-4 py-2 text-on-moss"
+          >
             Try again
           </button>
         </div>
       ) : (
         <>
-          {total === 0 && <FirstVisit onImport={() => setImportOpen(true)} onSearch={() => findBook('want_to_read')} />}
+          {total === 0 && (
+            <FirstVisit
+              onImport={() => setImportOpen(true)}
+              onSearch={() => findBook('want_to_read')}
+            />
+          )}
           <Bookcase
             entries={entries}
             openId={openEntry?.id ?? null}
             filtered={terms.length > 0}
-            onOpen={(entry) => void navigate({ to: '/library/$entryId', params: { entryId: entry.id } })}
+            onOpen={(entry) =>
+              void navigate({ to: '/library/$entryId', params: { entryId: entry.id } })
+            }
             onFindBook={(shelf) => findBook(shelf)}
           />
         </>
@@ -141,7 +165,12 @@ function LibraryPage() {
         shelf={searchShelf}
         onShelfChange={setSearchShelf}
       />
-      <ImportDialog user={user} open={importOpen} onOpenChange={setImportOpen} onFind={(query) => findBook('want_to_read', query)} />
+      <ImportDialog
+        user={user}
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onFind={(query) => findBook('want_to_read', query)}
+      />
       <ImportPill onOpen={() => setImportOpen(true)} />
       <AnimatePresence>
         {openEntry && (
@@ -149,7 +178,7 @@ function LibraryPage() {
             key={openEntry.id}
             entry={openEntry}
             onClose={() => void navigate({ to: '/library', resetScroll: false })}
-            onSearch={(query) => findBook("want_to_read", query)}
+            onSearch={(query) => findBook('want_to_read', query)}
           />
         )}
       </AnimatePresence>
@@ -161,14 +190,26 @@ function FirstVisit({ onImport, onSearch }: { onImport: () => void; onSearch: ()
   return (
     <div className="mb-12 flex flex-col items-start gap-4 rounded-[1.75rem] border border-line bg-card p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
       <div>
-        <h2 className="font-display text-2xl font-medium">Your library is ready for its first book</h2>
-        <p className="mt-1 font-hand text-xl text-ink-soft">Bring a whole list over, or start with the one in your bag.</p>
+        <h2 className="font-display text-2xl font-medium">
+          Your library is ready for its first book
+        </h2>
+        <p className="mt-1 font-hand text-xl text-ink-soft">
+          Bring a whole list over, or start with the one in your bag.
+        </p>
       </div>
       <div className="flex gap-2">
-        <button type="button" onClick={onSearch} className="rounded-full bg-moss px-5 py-2.5 font-medium text-on-moss">
+        <button
+          type="button"
+          onClick={onSearch}
+          className="rounded-full bg-moss px-5 py-2.5 font-medium text-on-moss"
+        >
           Find a book
         </button>
-        <button type="button" onClick={onImport} className="rounded-full border border-line-strong px-5 py-2.5 font-medium hover:border-moss">
+        <button
+          type="button"
+          onClick={onImport}
+          className="rounded-full border border-line-strong px-5 py-2.5 font-medium hover:border-moss"
+        >
           Import a list
         </button>
       </div>
