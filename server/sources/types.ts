@@ -29,4 +29,9 @@ export class SourceError extends Error {
   ) {
     super(message)
   }
+
+  /** Busy or broken for now, as opposed to refusing this particular request. */
+  get isTemporary() {
+    return this.status === 429 || this.status >= 500
+  }
 }

@@ -437,6 +437,18 @@ describe('import', () => {
     expect(results).toEqual([{ title: 'Dune' }])
   })
 
+  it('retries a row only when the catalogue is busy, not when it refuses the search', async () => {
+    let status = 422
+    withOpenLibrary((url) =>
+      url.includes('title=It') ? new Response('{}', { status }) : Response.json({ docs: [] }),
+    )
+    const call = await signedIn()
+    const statuses = async () =>
+      (await send(call, [row('It'), row('Circe')])).map((o: { status: string }) => o.status)
+    expect(await statuses()).toEqual(['unmatched', 'unmatched'])
+    for (status of [429, 503]) expect(await statuses()).toEqual(['retry', 'retry'])
+  })
+
   it('caps batch size', async () => {
     const call = await signedIn()
     const rows = Array.from({ length: 7 }, (_, i) => row(`Book ${i}`))

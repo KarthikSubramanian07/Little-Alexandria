@@ -312,9 +312,14 @@ reader.post('/import', async (c) => {
       if (error instanceof LibraryError && error.status === 409) {
         outcomes.push({ status: 'exists', title: row.title })
       } else if (error instanceof SourceError) {
-        // The catalogue asked us to slow down: hand the rest back for a retry.
-        throttled = true
-        outcomes.push({ status: 'retry', title: row.title })
+        if (error.isTemporary) {
+          // The catalogue asked us to slow down: hand the rest back for a retry.
+          throttled = true
+          outcomes.push({ status: 'retry', title: row.title })
+        } else {
+          // It will refuse this search every time.
+          outcomes.push({ status: 'unmatched', title: row.title, author: row.author })
+        }
       } else throw error
     }
   }
