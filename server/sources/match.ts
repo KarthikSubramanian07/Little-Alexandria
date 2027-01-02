@@ -3,14 +3,23 @@
 // and "Demon Copperfield, Barbara Kingsolver" should still find Demon Copperhead.
 
 const fold = (text: string) =>
-  text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’']/g, '')
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    // Put back what isn't an accent: Korean syllables, Japanese voiced kana.
+    .normalize('NFC')
+
+/** Anything but letters (in any script, with their vowel signs) and digits. */
+const PUNCTUATION = /[^\p{L}\p{M}\p{N}]+/gu
 
 /** Lowercase, unaccented, no subtitle, no punctuation, no leading article. */
 export function normalizeTitle(title: string): string {
   return fold(title)
     .split(/[:([]| - /)[0]!
     .replace(/&/g, ' and ')
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(PUNCTUATION, ' ')
     .replace(/^(the|a|an) /, '')
     .trim()
 }
@@ -18,7 +27,7 @@ export function normalizeTitle(title: string): string {
 /** The whole title, subtitle and all, for spotting exact matches. */
 const fullTitle = (title: string) =>
   fold(title)
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(PUNCTUATION, ' ')
     .replace(/^(the|a|an) /, '')
     .trim()
 
@@ -52,7 +61,7 @@ export function splitAuthors(value: string | null): string[] {
 const surname = (name: string) =>
   fold(name)
     .replace(/\(.*?\)/g, ' ')
-    .replace(/[^a-z\s-]/g, ' ')
+    .replace(/[^\p{L}\p{M}\s-]/gu, ' ')
     .trim()
     .split(/\s+/)
     .filter((part) => !['jr', 'sr', 'ii', 'iii', 'phd', 'md'].includes(part))

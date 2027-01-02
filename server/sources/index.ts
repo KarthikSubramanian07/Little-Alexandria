@@ -1,4 +1,5 @@
 import type { BookSource, SearchResult } from '../../shared/types'
+import { lettersAndDigits, lettersOnly } from '../../shared/text'
 import type { Env } from '../env'
 import { fixtures } from './fixtures'
 import { googleBooks } from './google'
@@ -7,10 +8,7 @@ import type { BookMetadata, BookSourceClient } from './types'
 
 /** Normalised for de-duplication: "The Hobbit; or, There and Back Again" ~ "the hobbit". */
 const titleKey = (result: SearchResult) =>
-  `${result.title
-    .toLowerCase()
-    .split(/[:;(]/)[0]!
-    .replace(/[^a-z0-9]/g, '')}|${(result.authors[0] ?? '').toLowerCase().replace(/[^a-z]/g, '')}`
+  `${lettersAndDigits(result.title.split(/[:;(]/)[0]!)}|${lettersOnly(result.authors[0] ?? '')}`
 
 export function dedupe(results: SearchResult[]): SearchResult[] {
   const seen = new Map<string, SearchResult>()

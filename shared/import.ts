@@ -1,6 +1,7 @@
 // Turning other people's spreadsheets into shelves. Recognises Goodreads and
 // StoryGraph exports, and plain "title, author[, year read]" lists where a
 // blank author means "same as the row above".
+import { lettersAndDigits, lettersOnly } from './text'
 import { SHELVES, type ImportRow, type Shelf } from './types'
 
 /** A small RFC 4180 parser: quoted fields, doubled quotes, CRLF, stray tabs. */
@@ -204,7 +205,7 @@ export function mergeRows(rows: ImportRow[]): ImportRow[] {
   const rank: Record<Shelf, number> = { read: 3, reading: 2, want_to_read: 1 }
   const byKey = new Map<string, ImportRow>()
   for (const row of rows) {
-    const key = `${row.title.toLowerCase().replace(/[^a-z0-9]/g, '')}|${(row.author ?? '').toLowerCase().replace(/[^a-z]/g, '')}`
+    const key = `${lettersAndDigits(row.title)}|${lettersOnly(row.author ?? '')}`
     const existing = byKey.get(key)
     if (!existing || rank[row.shelf] > rank[existing.shelf]) {
       byKey.set(key, existing ? { ...row, genreHint: row.genreHint ?? existing.genreHint } : row)

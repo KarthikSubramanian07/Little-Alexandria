@@ -69,6 +69,15 @@ describe('dedupe', () => {
     expect(merged).toHaveLength(2)
     expect(merged[0]!.thumbnailUrl).toBe('cover.jpg')
   })
+  it('tells books apart in any script', () => {
+    const russian = [
+      result('Война и мир', 'Лев Толстой', null),
+      result('Анна Каренина', 'Leo Tolstoy', null),
+      result('Идиот', 'Leo Tolstoy', null),
+    ]
+    expect(dedupe(russian)).toHaveLength(3)
+    expect(dedupe([...russian, result('ВОЙНА И МИР: роман', 'Лев Толстой', null)])).toHaveLength(3)
+  })
 })
 
 describe('coverIdFor', () => {

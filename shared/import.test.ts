@@ -109,3 +109,20 @@ describe('mergeRows', () => {
     })
   })
 })
+it('tells books apart in any script', () => {
+  const list = (text: string) => mergeRows(parseReadingList(text).rows).map((row) => row.title)
+  const titles = [
+    'Война и мир',
+    'Идиот',
+    '人間失格',
+    'こころ',
+    'हिंदी',
+    'हिंदू',
+    'בראשית',
+    'Dune',
+    'Dune 2',
+  ]
+  expect(list(titles.map((title) => `${title},Автор`).join('\n'))).toEqual(titles)
+  expect(list('Война и мир,Лев Толстой\nВОЙНА И МИР!,Лев Толстой\n')).toHaveLength(1)
+  expect(list('Identity,Лев Толстой\nIdentity,Иван Бунин')).toHaveLength(2)
+})

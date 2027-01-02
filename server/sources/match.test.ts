@@ -17,12 +17,22 @@ describe('normalizeTitle', () => {
     expect(normalizeTitle('Salem’s Lot')).toBe('salems lot')
     expect(normalizeTitle('Les Misérables')).toBe('les miserables')
   })
+  it('keeps the letters and vowel signs of every script', () => {
+    expect(normalizeTitle('Преступление и наказание: роман')).toBe('преступление и наказание')
+    expect(normalizeTitle('人間失格')).toBe('人間失格')
+    expect(normalizeTitle('ガラスの城')).toBe('ガラスの城')
+    expect(normalizeTitle('गोदान')).toBe('गोदान')
+  })
 })
 
 describe('titleSimilarity', () => {
   it('scores near-identical titles high and unrelated ones low', () => {
     expect(titleSimilarity('Nineteen Eighty-Four', 'Nineteen eighty-four')).toBe(1)
     expect(titleSimilarity('The Martian', 'Martian Chronicles')).toBeLessThan(0.7)
+  })
+  it('works in any script', () => {
+    expect(titleSimilarity('Идиот', 'идиот')).toBe(1)
+    expect(titleSimilarity('Идиот', 'Бесы')).toBe(0)
   })
 })
 
@@ -40,6 +50,12 @@ describe('authorMatches', () => {
     expect(authorMatches('Friedrich Engels & Karl Marx', ['Karl Marx'])).toBe(true)
     expect(authorMatches('Paulo Coelho', ['Paulo Coelho (Author)'])).toBe(true)
     expect(authorMatches('Ann Lee', ['Ann Lea'])).toBe(false)
+  })
+  it('compares surnames in any script', () => {
+    expect(authorMatches('Лев Толстой', ['Л. Н. Толстой'])).toBe(true)
+    expect(authorMatches('Лев Толстой', ['Иван Бунин'])).toBe(false)
+    // One letter apart is two people when the whole name is three syllables.
+    expect(authorMatches('김영하', ['김영한'])).toBe(false)
   })
 })
 
@@ -103,6 +119,13 @@ describe('exactPopular', () => {
     expect(
       exactPopular('Murder on the Orient Express', [{ ...candidates[0]!, editionCount: 2 }]),
     ).toBeNull()
+  })
+})
+
+describe('exactPopular in other scripts', () => {
+  it('does not take one non-Latin title for another', () => {
+    const other = { title: 'Бесы', authors: ['Someone'], editionCount: 90 }
+    expect(exactPopular('Идиот', [other])).toBeNull()
   })
 })
 
