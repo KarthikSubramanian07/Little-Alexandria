@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { Book } from '../shared/types'
-import { aboutFrom, clip, fixtureAbout, withoutCredits, type AboutSources } from './about'
+import { aboutFor, aboutFrom, clip, fixtureAbout, withoutCredits, type AboutSources } from './about'
 
 const book = (extra: Partial<Book> = {}): Book => ({
   id: 'openlibrary:OL17370186W',
@@ -205,5 +205,21 @@ describe('withoutCredits', () => {
         'She is an American novelist. She grew up in Hawaii. Photo by SamLevyPhoto2020 - Own work, CC BY-SA 4.0, https://commons.wikimedia.org/w/index.php?curid=93126610',
       ),
     ).toBe('She is an American novelist. She grew up in Hawaii.')
+  })
+})
+
+describe('aboutFor', () => {
+  it('survives a Wikipedia link with a bare percent sign', async () => {
+    const asked: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url)
+      return url.includes('/works/')
+        ? Response.json({ links: [{ title: 'w', url: 'https://en.wikipedia.org/wiki/100%_Wolf' }] })
+        : Response.json({ docs: [{}] })
+    })
+    onTestFinished(() => void vi.unstubAllGlobals())
+    const book = { source: 'openlibrary', sourceId: 'OL1W', title: '100% Wolf', authors: [] }
+    await expect(aboutFor(book as unknown as Book)).resolves.toBeTruthy()
+    expect(asked.some((url) => url.endsWith('/100%25_Wolf'))).toBe(true)
   })
 })

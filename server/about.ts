@@ -307,7 +307,13 @@ async function getJson<T>(url: string): Promise<T | null> {
 /** The Wikipedia article title in a link like https://en.wikipedia.org/wiki/A_Little_Life. */
 function wikipediaTitle(url: string | undefined): string | null {
   const match = url ? /^https?:\/\/en\.wikipedia\.org\/wiki\/([^#?]+)/.exec(url) : null
-  return match ? decodeURIComponent(match[1]!) : null
+  if (!match) return null
+  try {
+    return decodeURIComponent(match[1]!)
+  } catch {
+    // A bare percent sign, as in "100%_Wolf": the title was never encoded.
+    return match[1]!
+  }
 }
 
 const wikiSummary = (title: string) =>
