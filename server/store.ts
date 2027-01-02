@@ -134,10 +134,13 @@ function slugifyHandle(name: string): string {
   return slug
 }
 
+/** What is already known about a book being shelved. A date of null means "unknown". */
 interface EntryDetails {
+  /** Where it should go if that spot is free; the front of the shelf otherwise. */
+  position?: string
+  startedAt?: string | null
   rating?: number | null
   notes?: string | null
-  /** Left out, today; null, unknown. */
   finishedAt?: string | null
   finishedApprox?: boolean
   genreHint?: string | null
@@ -311,7 +314,7 @@ export function createStore(db: D1Database) {
 
     getEntry,
 
-    /** Catalogue the book if it is new, then put it at the front of the shelf. */
+    /** Catalogue the book if it is new, then put it on the shelf: at the front, unless told where. */
     async addEntry(
       userId: string,
       book: Book,
@@ -325,6 +328,7 @@ export function createStore(db: D1Database) {
         shelf,
         today,
       )
+      const startedAt = details.startedAt === undefined ? stamped.startedAt : details.startedAt
       const finishedAt = details.finishedAt === undefined ? stamped.finishedAt : details.finishedAt
       const genres =
         book.genres.length === 0 && details.genreHint ? [details.genreHint] : book.genres
@@ -367,7 +371,7 @@ export function createStore(db: D1Database) {
               position,
               details.rating ?? null,
               details.notes ?? null,
-              stamped.startedAt,
+              startedAt,
               finishedAt,
               finishedAt && details.finishedApprox ? 1 : 0,
               now,
@@ -377,14 +381,18 @@ export function createStore(db: D1Database) {
       // Another book can take the spot between reading the shelf and writing to
       // it: an import adds two batches at once. Look again and take the next one.
       for (let attempt = 0; ; attempt++) {
+        const wanted = attempt === 0 ? details.position : undefined
         try {
-          await insert(frontOf(await firstPosition(userId, shelf)))
+          await insert(wanted ?? frontOf(await firstPosition(userId, shelf)))
           return getEntry(userId, id)
         } catch (error) {
           if (isSpotTaken(error)) {
             if (attempt < 9) continue
           } else if (isConstraint(error, 'UNIQUE')) {
             throw new LibraryError('Already on your shelves', 409)
+          }
+          if (isConstraint(error, 'CHECK')) {
+            throw new LibraryError('Those details don’t add up', 400)
           }
           throw error
         }

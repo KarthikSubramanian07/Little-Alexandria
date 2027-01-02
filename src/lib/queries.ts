@@ -66,12 +66,11 @@ function useOptimistic() {
   }
 }
 
-export function useAddBook() {
+function useShelve<Input>(shelve: (input: Input) => Promise<{ entry: LibraryEntry }>) {
   const { client, settle } = useOptimistic()
   return useMutation({
     scope: LIBRARY_SCOPE,
-    mutationFn: ({ result, shelf }: { result: SearchResult; shelf: Shelf }) =>
-      api.add({ source: result.source, sourceId: result.sourceId, shelf, today: localToday() }),
+    mutationFn: shelve,
     onSuccess: ({ entry }) => {
       setEntries(client, (entries) => [...entries.filter((e) => e.id !== entry.id), entry])
       settle()
@@ -79,6 +78,28 @@ export function useAddBook() {
     onError: (error) => toast.error(error.message),
   })
 }
+
+export const useAddBook = () =>
+  useShelve(({ result, shelf }: { result: SearchResult; shelf: Shelf }) =>
+    api.add({ source: result.source, sourceId: result.sourceId, shelf, today: localToday() }),
+  )
+
+/** Put a book back exactly as it was before it left the shelves. */
+const useRestoreEntry = () =>
+  useShelve(({ book, ...entry }: LibraryEntry) =>
+    api.add({
+      source: book.source,
+      sourceId: book.sourceId,
+      shelf: entry.shelf,
+      today: localToday(),
+      position: entry.position,
+      rating: entry.rating,
+      notes: entry.notes,
+      startedAt: entry.startedAt,
+      finishedAt: entry.finishedAt,
+      finishedApprox: entry.finishedApprox,
+    }),
+  )
 
 export function useUpdateEntry() {
   const { client, snapshot, restore, settle } = useOptimistic()
@@ -140,7 +161,7 @@ export function useMoveEntry() {
 
 export function useRemoveEntry() {
   const { client, snapshot, restore, settle } = useOptimistic()
-  const add = useAddBook()
+  const putBack = useRestoreEntry()
   return useMutation({
     scope: LIBRARY_SCOPE,
     mutationFn: (entry: LibraryEntry) => api.remove(entry.id),
@@ -153,25 +174,12 @@ export function useRemoveEntry() {
       restore(context?.previous)
       toast.error(error.message)
     },
-    onSuccess: (_data, entry) => {
+    onSuccess: (_data, entry, context) => {
       settle()
+      // The cached copy has the notes typed just before the button was pressed.
+      const latest = context.previous?.entries.find((e) => e.id === entry.id) ?? entry
       toast.message(`“${entry.book.title}” left the shelves`, {
-        action: {
-          label: 'Undo',
-          onClick: () =>
-            add.mutate({
-              result: {
-                source: entry.book.source,
-                sourceId: entry.book.sourceId,
-                title: entry.book.title,
-                authors: entry.book.authors,
-                publishedYear: entry.book.publishedYear,
-                pageCount: entry.book.pageCount,
-                thumbnailUrl: entry.book.coverUrl,
-              },
-              shelf: entry.shelf,
-            }),
-        },
+        action: { label: 'Undo', onClick: () => putBack.mutate(latest) },
       })
     },
   })

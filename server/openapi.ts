@@ -620,7 +620,7 @@ const paths: Record<string, Record<string, Json>> = {
       tags: ['Library'],
       summary: 'Shelve a book',
       description:
-        'Adds a book from a search result. Moving it to Reading or Read stamps today’s date.',
+        'Adds a book from a search result. Shelving it on Reading or Read stamps today’s date, unless you send the dates yourself. Position, rating, notes, and dates are optional, for putting back a book you removed.',
       security: READER,
       requestBody: body('AddBook'),
       responses: {

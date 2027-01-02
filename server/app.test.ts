@@ -228,6 +228,45 @@ describe('library', () => {
     expect(clash.status).toBe(409)
   })
 
+  it('puts a removed book back as it was', async () => {
+    const call = await signedIn()
+    const restore = (details: Record<string, unknown>) =>
+      call('/api/library', {
+        method: 'POST',
+        body: JSON.stringify({
+          source: 'fixture',
+          sourceId: 'OL893414W',
+          shelf: 'read',
+          today: '2026-11-13',
+          ...details,
+        }),
+      })
+    const details = {
+      position: 'a5',
+      rating: 5,
+      notes: 'The spice must flow.',
+      startedAt: '2023-02-01',
+      finishedAt: '2023-12-31',
+      finishedApprox: true,
+    }
+    const { entry } = await (await restore(details)).json()
+    expect(entry).toMatchObject(details)
+    await call(`/api/library/${entry.id}`, { method: 'DELETE' })
+
+    // Its old spot was taken in the meantime: it goes to the front instead.
+    const other = (await (await add(call, 'OL27482W', 'read')).json()).entry
+    await call(`/api/library/${other.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ position: 'a5' }),
+    })
+    const again = (await (await restore({ ...details, startedAt: null })).json()).entry
+    expect(again).toMatchObject({ rating: 5, startedAt: null, finishedAt: '2023-12-31' })
+    expect(again.position < 'a5').toBe(true)
+
+    await call(`/api/library/${again.id}`, { method: 'DELETE' })
+    expect((await restore({ startedAt: '2024-01-02', finishedAt: '2024-01-01' })).status).toBe(400)
+  })
+
   it('refuses duplicates with 409', async () => {
     const call = await signedIn()
     await add(call, 'OL893414W')

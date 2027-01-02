@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { shelf, shelveBook, signIn } from './helpers'
 
 test('the landing page invites you in', async ({ page }) => {
@@ -109,4 +109,46 @@ test('the garden blooms for finished books and keeps a goal', async ({ page }) =
   await page.getByLabel(/books to read in/i).fill('20')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('19 more books and the sun is all the way up.')).toBeVisible()
+})
+
+const savedEntries = (page: Page) =>
+  page.evaluate(async () => (await (await fetch('/api/library')).json()).entries)
+
+test('undo puts a book back with its stars, notes, dates, and place', async ({ page }) => {
+  await signIn(page)
+  await shelveBook(page, 'piranesi', 'Piranesi', 'Read')
+  await shelveBook(page, 'dune', 'Dune', 'Read')
+  const before = (await savedEntries(page)).find(
+    (entry: { book: { title: string } }) => entry.book.title === 'Piranesi',
+  )
+  const details = {
+    rating: 5,
+    notes: 'The House is kind.',
+    startedAt: '2020-04-01',
+    finishedAt: '2020-05-05',
+  }
+  await page.evaluate(
+    ([id, patch]) =>
+      fetch(`/api/library/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: patch,
+      }),
+    [before.id, JSON.stringify(details)],
+  )
+  await page.goto(`/library/${before.id}`)
+  await page.getByPlaceholder(/what stayed with you/i).press('End')
+  await page.keyboard.type(' Always.')
+  await page.getByRole('button', { name: 'Take off the shelves' }).click()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(async () => (await savedEntries(page)).length).toBe(2)
+  const after = (await savedEntries(page)).find(
+    (entry: { book: { title: string } }) => entry.book.title === 'Piranesi',
+  )
+  expect(after).toMatchObject({
+    ...details,
+    notes: 'The House is kind. Always.',
+    shelf: 'read',
+    position: before.position,
+  })
 })

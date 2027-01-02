@@ -83,8 +83,12 @@ export const api = {
   search: (query: string, signal?: AbortSignal) =>
     request<{ results: SearchResult[] }>(`/search?q=${encodeURIComponent(query)}`, { signal }),
   library: () => request<LibraryResponse>('/library'),
-  add: (input: { source: SearchResult['source']; sourceId: string; shelf: Shelf; today: string }) =>
-    request<{ entry: LibraryEntry }>('/library', json('POST', input)),
+  add: (
+    input: { source: SearchResult['source']; sourceId: string; shelf: Shelf; today: string } & Omit<
+      EntryPatch,
+      'shelf'
+    > & { finishedApprox?: boolean },
+  ) => request<{ entry: LibraryEntry }>('/library', json('POST', input)),
   update: (id: string, patch: EntryPatch) =>
     request<{ entry: LibraryEntry }>(`/library/${id}`, json('PATCH', patch)),
   remove: (id: string) => request<void>(`/library/${id}`, json('DELETE')),

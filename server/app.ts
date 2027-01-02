@@ -205,14 +205,14 @@ reader.post('/library', async (c) => {
   if (await store.hasBook(c.get('userId'), bookId(input.source, input.sourceId))) {
     return c.json({ error: 'Already on your shelves' }, 409)
   }
-  const metadata = await lookupBook(c.env, input.source, input.sourceId)
-  if (!metadata) return c.json({ error: 'We couldn’t find that book' }, 404)
-  const entry = await store.addEntry(
-    c.get('userId'),
-    bookFromMetadata(metadata),
-    input.shelf,
-    input.today,
-  )
+  // A book already in the catalogue needs no trip upstream, so Undo works even when that is down.
+  let book = await store.getBook(bookId(input.source, input.sourceId))
+  if (!book) {
+    const metadata = await lookupBook(c.env, input.source, input.sourceId)
+    if (!metadata) return c.json({ error: 'We couldn’t find that book' }, 404)
+    book = bookFromMetadata(metadata)
+  }
+  const entry = await store.addEntry(c.get('userId'), book, input.shelf, input.today, input)
   return c.json({ entry }, 201)
 })
 
