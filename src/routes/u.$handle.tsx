@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'motion/react'
-import { z } from 'zod'
 import type { LibraryEntry, SearchResult } from '../../shared/types'
 import { Fireflies } from '../components/art/scenes'
 import { ThemeToggle } from '../components/ThemeToggle'
@@ -11,9 +10,10 @@ import { GardenBed } from '../components/Garden'
 import { Wordmark } from '../components/Wordmark'
 import { api, ApiError } from '../lib/api'
 import { meQuery, useAddBook, useLibrary, useMe } from '../lib/queries'
+import { textParam } from '../lib/search'
 
 export const Route = createFileRoute('/u/$handle')({
-  validateSearch: z.object({ book: z.string().optional() }),
+  validateSearch: (search): { book?: string } => ({ book: textParam(search.book) }),
   loader: ({ context }) => void context.queryClient.prefetchQuery(meQuery),
   component: SharedLibraryPage,
 })

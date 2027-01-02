@@ -1,14 +1,14 @@
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { z } from 'zod'
 import { AppShell } from '../components/AppShell'
 import { GardenBed, GenreVines, GoalPanel, MonthStrip, StatTiles } from '../components/Garden'
 import { libraryQuery, meQuery, statsQuery, useLibrary, useMe } from '../lib/queries'
+import { yearParam } from '../lib/search'
 
 const thisYear = new Date().getFullYear()
 
 export const Route = createFileRoute('/garden')({
-  validateSearch: z.object({ year: z.number().int().min(1900).max(3000).optional() }),
+  validateSearch: (search): { year?: number } => ({ year: yearParam(search.year) }),
   beforeLoad: async ({ context }) => {
     const user = await context.queryClient.ensureQueryData(meQuery).catch(() => null)
     if (!user) throw redirect({ to: '/' })
