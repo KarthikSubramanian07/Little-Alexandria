@@ -37,6 +37,18 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+/* Where the lamp is. Not inherited: otherwise every pointer move restyles every element. */
+@property --lamp-x {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 70%;
+}
+@property --lamp-y {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: -10%;
+}
+
 /* ── Palette ──────────────────────────────────────────────────────────────
    Day: a sunlit reading room. Paper, walnut, moss, and a little marigold.
    Night: the same room after hours, lit by one warm lamp. */
@@ -177,11 +189,7 @@ html {
 body {
   min-height: 100dvh;
   background:
-    radial-gradient(
-      60rem 40rem at var(--lamp-x, 70%) var(--lamp-y, -10%),
-      var(--lamp),
-      transparent 70%
-    ),
+    radial-gradient(60rem 40rem at var(--lamp-x) var(--lamp-y), var(--lamp), transparent 70%),
     var(--paper);
   overflow-x: clip;
 }

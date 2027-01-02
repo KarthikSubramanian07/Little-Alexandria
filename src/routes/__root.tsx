@@ -12,8 +12,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 })
 
 /** The lamp: in the night theme, a faint warm pool of light follows the pointer. */
-function useLamp() {
+function useLamp(lit: boolean) {
   useEffect(() => {
+    if (!lit) return
     let frame = 0
     const onMove = (event: PointerEvent) => {
       cancelAnimationFrame(frame)
@@ -23,13 +24,16 @@ function useLamp() {
       })
     }
     window.addEventListener('pointermove', onMove, { passive: true })
-    return () => window.removeEventListener('pointermove', onMove)
-  }, [])
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('pointermove', onMove)
+    }
+  }, [lit])
 }
 
 function Root() {
-  useLamp()
   const { resolved } = useTheme()
+  useLamp(resolved === 'dark')
   return (
     <>
       <InkDefs />
